@@ -133,11 +133,19 @@ export const userRoute = new Hono<Env>()
             }
 
             try {
+                // Changing the address invalidates the previous verification.
+                const current = email
+                    ? await prisma.user.findUnique({ where: { id }, select: { email: true } })
+                    : null;
+                const emailChanged =
+                    !!email && !!current && email.toLowerCase() !== current.email.toLowerCase();
+
                 const user = await prisma.user.update({
                     where: { id },
                     data: {
                         ...(username && { username: username.toLowerCase() }),
                         ...(email && { email }),
+                        ...(emailChanged && { emailVerified: false }),
                         ...(role && { role }),
                     },
                     select: {
