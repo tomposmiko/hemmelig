@@ -180,8 +180,11 @@ limit and the IP stored on each session use the same trusted value.
 - **Component**: firewall, container
 - **Setting**: Hemmelig listens on port `3000` (`HEMMELIG_PORT`). Bind or
   publish it only on `127.0.0.1` or an internal network that the proxy uses. In
-  Docker Compose, use `127.0.0.1:3000:3000` instead of `3000:3000`. Firewall:
-  allow inbound TCP 3000 only from the proxy.
+  Docker Compose, use `127.0.0.1:3000:3000` instead of `3000:3000`; the
+  repository's `docker-compose.yml` does this by default. Firewall: allow
+  inbound TCP 3000 only from the proxy. The Helm chart runs the pod with no
+  service-account token and with a restricted security context
+  (`podSecurityContext` and `securityContext` in `helm/hemmelig/values.yaml`).
 - **Verify**:
 
     ```bash

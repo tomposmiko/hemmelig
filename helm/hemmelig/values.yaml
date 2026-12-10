@@ -92,12 +92,30 @@ oauth:
 
 serviceAccount:
   create: true
-  automount: true
+  # Hemmelig does not call the Kubernetes API, so the pod needs no token.
+  automount: false
   annotations: {}
   name: ""
 
 podAnnotations: {}
 podLabels: {}
+
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+
+# The image entrypoint starts as root, fixes the ownership of the mounted
+# volumes and then switches to the "app" user with gosu. It needs CHOWN, SETUID
+# and SETGID for that. The application process itself runs as "app".
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+    add:
+      - CHOWN
+      - SETUID
+      - SETGID
 
 
 

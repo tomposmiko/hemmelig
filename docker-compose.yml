@@ -13,8 +13,10 @@ services:
             - BETTER_AUTH_URL=https://secrets.example.com
             - NODE_ENV=production
             - HEMMELIG_BASE_URL=https://secrets.example.com
+        # Reachable only from this host. Put a TLS reverse proxy in front of it,
+        # see docs/deployment-requirements.md. Use '3000:3000' only for local tests.
         ports:
-            - '3000:3000'
+            - '127.0.0.1:3000:3000'
         healthcheck:
             test:
                 [
