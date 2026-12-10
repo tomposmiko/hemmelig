@@ -4,6 +4,11 @@ import { auth } from '../auth';
 import prisma from '../lib/db';
 import { createDownloadToken, verifyUploadToken } from '../lib/files';
 import { compare, compareVerifier } from '../lib/password';
+import {
+    clearFailedPasswordAttempts,
+    getPasswordLockout,
+    recordFailedPasswordAttempt,
+} from '../lib/password-attempts';
 import { buildPaginationMeta } from '../lib/route-utils';
 import { resolveSettings } from '../lib/settings';
 import { createCreatorDeleteToken, createDeleteToken, verifyDeleteToken } from '../lib/tokens';
@@ -143,6 +148,17 @@ const app = new Hono<{
                     // - legacy: compare the raw password submitted by old clients against
                     //   the stored Argon2 hash.
                     if (item.password) {
+                        // Too many wrong passwords lock the secret for a while,
+                        // so the password cannot be guessed online.
+                        const lockedForMs = getPasswordLockout(id);
+                        if (lockedForMs > 0) {
+                            return {
+                                error: 'Too many failed password attempts. Try again later.',
+                                status: 429 as const,
+                                retryAfter: Math.ceil(lockedForMs / 1000),
+                            };
+                        }
+
                         const isDerived = item.password.startsWith('v2:');
                         const isValid = isDerived
                             ? !!data.passwordVerifier &&
@@ -150,8 +166,11 @@ const app = new Hono<{
                             : !!data.password && (await compare(data.password, item.password));
 
                         if (!isValid) {
+                            recordFailedPasswordAttempt(id);
                             return { error: 'Invalid password', status: 401 as const };
                         }
+
+                        clearFailedPasswordAttempts(id);
                     }
 
                     // A secret with null views has no view limit and lives until it
@@ -213,6 +232,9 @@ const app = new Hono<{
                 });
 
                 if ('error' in result) {
+                    if ('retryAfter' in result) {
+                        c.header('Retry-After', String(result.retryAfter));
+                    }
                     return c.json({ error: result.error }, result.status);
                 }
 
