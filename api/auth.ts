@@ -6,6 +6,7 @@ import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import { randomBytes } from 'crypto';
 import config, { type SocialProviderConfig } from './config';
 import prisma from './lib/db';
+import { isEmailDomainAllowed } from './lib/email-domains';
 import { resolveSettings } from './lib/settings';
 import { validatePassword } from './validations/password';
 
@@ -219,23 +220,10 @@ export const auth = betterAuth({
                         });
                     }
 
-                    const allowedDomains = settings?.allowedEmailDomains?.trim();
-
-                    if (allowedDomains) {
-                        const domains = allowedDomains
-                            .split(',')
-                            .map((domain: string) => domain.trim().toLowerCase())
-                            .filter((domain: string) => domain.length > 0);
-                        const emailDomain = String(user.email).split('@')[1]?.toLowerCase();
-
-                        if (
-                            domains.length > 0 &&
-                            (!emailDomain || !domains.includes(emailDomain))
-                        ) {
-                            throw new APIError('FORBIDDEN', {
-                                message: 'Email domain not allowed',
-                            });
-                        }
+                    if (!isEmailDomainAllowed(String(user.email), settings?.allowedEmailDomains)) {
+                        throw new APIError('FORBIDDEN', {
+                            message: 'Email domain not allowed',
+                        });
                     }
 
                     if (settings?.requireInviteCode) {

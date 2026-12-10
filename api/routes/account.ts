@@ -3,6 +3,8 @@ import { APIError } from 'better-auth/api';
 import { Hono } from 'hono';
 import { auth } from '../auth';
 import prisma from '../lib/db';
+import { isEmailDomainAllowed } from '../lib/email-domains';
+import { resolveSettings } from '../lib/settings';
 import { handleNotFound } from '../lib/utils';
 import { authMiddleware, sessionOnly } from '../middlewares/auth';
 import { updateAccountSchema, updatePasswordSchema } from '../validations/account';
@@ -70,6 +72,14 @@ app.put('/', authMiddleware, zValidator('json', updateAccountSchema), async (c) 
         }
 
         const emailChanged = email.toLowerCase() !== user.email.toLowerCase();
+
+        // A new address must meet the same domain rule as a registration.
+        if (emailChanged) {
+            const settings = await resolveSettings();
+            if (!isEmailDomainAllowed(email, settings?.allowedEmailDomains)) {
+                return c.json({ error: 'Email domain not allowed' }, 403);
+            }
+        }
 
         const updatedUser = await prisma.user.update({
             where: { id: user.id },
