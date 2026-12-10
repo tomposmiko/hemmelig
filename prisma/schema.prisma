@@ -90,6 +90,9 @@ model Session {
     userId    String
     user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+    // better-auth admin plugin: the admin who impersonates this session.
+    impersonatedBy String?
+
     @@unique([token])
     @@map("session")
 }
