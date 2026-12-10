@@ -259,7 +259,9 @@ export const useHemmeligStore = create<HemmeligState>((set, get) => ({
                 set({ error: errorMsg, isLoading: false });
                 return;
             }
-            const settings = await res.json();
+            // The store's settings types are kept by hand and are wider than the
+            // response type, which allows null database values.
+            const settings = (await res.json()) as AllSettings;
             get().initializeAdminSettings(settings);
         } catch (error) {
             const errorMsg = 'Failed to fetch settings.';

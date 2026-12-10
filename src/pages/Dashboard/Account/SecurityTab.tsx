@@ -76,8 +76,12 @@ export function SecurityTab({ initialTwoFactorEnabled }: SecurityTabProps) {
                 setSuccessMessage(t('account_page.security_settings.password_change_success'));
                 setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
             } else {
-                const errorData = await res.json();
-                if (errorData.error && errorData.error.issues) {
+                // Validation errors arrive as an object with issues, which the
+                // route's response type does not include.
+                const errorData = (await res.json()) as unknown as {
+                    error?: string | { issues?: { path: (string | number)[]; message: string }[] };
+                };
+                if (typeof errorData.error === 'object' && errorData.error.issues) {
                     const newErrors: { [key: string]: string } = {};
                     errorData.error.issues.forEach(
                         (issue: { path: (string | number)[]; message: string }) => {
@@ -90,7 +94,7 @@ export function SecurityTab({ initialTwoFactorEnabled }: SecurityTabProps) {
                 } else {
                     setPasswordErrors({
                         form:
-                            errorData.error ||
+                            (typeof errorData.error === 'string' && errorData.error) ||
                             t('account_page.security_settings.password_change_error'),
                     });
                 }
@@ -121,7 +125,8 @@ export function SecurityTab({ initialTwoFactorEnabled }: SecurityTabProps) {
                 return;
             }
 
-            if (data?.totpURI) {
+            // The TOTP method returns the URI and backup codes. The OTP method does not.
+            if (data && 'totpURI' in data && data.totpURI) {
                 setTotpUri(data.totpURI);
                 setBackupCodes(data.backupCodes || []);
                 setTwoFAStep('qr');

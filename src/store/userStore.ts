@@ -11,9 +11,10 @@ interface User {
 // Session user from better-auth has role instead of isAdmin
 interface SessionUser {
     id: string;
-    username: string;
+    // Optional in better-auth's username plugin, but set for every user here.
+    username?: string | null;
     email: string;
-    role?: string;
+    role?: string | null;
 }
 
 // Map session user to our User interface
@@ -21,7 +22,7 @@ const mapSessionUser = (sessionUser: SessionUser | null): User | null => {
     if (!sessionUser) return null;
     return {
         id: sessionUser.id,
-        username: sessionUser.username,
+        username: sessionUser.username ?? '',
         email: sessionUser.email,
         isAdmin: sessionUser.role === 'admin',
     };
@@ -43,7 +44,7 @@ export const useUserStore = create<UserState>((set) => ({
     fetchUser: async () => {
         set({ isLoading: true, error: null });
         const { data, error } = await authClient.getSession();
-        const sessionUser = data?.user as SessionUser | null;
+        const sessionUser = data?.user ?? null;
         set({ user: mapSessionUser(sessionUser), isLoading: false, error: error as Error | null });
     },
 }));

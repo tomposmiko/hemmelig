@@ -118,7 +118,7 @@ export function SecretForm() {
             const response = await api.secrets.$post({ json: dataToSend });
             const data = await response.json();
 
-            if (response.ok && data?.id) {
+            if (response.ok && 'id' in data && data.id) {
                 setSecretData({ fileCount: attachedFiles.length });
                 // The creator token lets "Burn now" delete the secret, also without a session.
                 const deleteToken =
@@ -127,10 +127,13 @@ export function SecretForm() {
                         : null;
                 setSecretIdAndKeys(data.id, linkKey, secretPassword, deleteToken);
             } else {
+                // Validation errors arrive as an object with issues, which the
+                // route's response type does not include.
+                const { error } = data as unknown as {
+                    error?: { issues?: { message?: string }[]; message?: string };
+                };
                 const errorMessage =
-                    data?.error?.issues?.[0]?.message ||
-                    data?.error?.message ||
-                    'An unknown error occurred.';
+                    error?.issues?.[0]?.message || error?.message || 'An unknown error occurred.';
                 setErrorMessage(
                     t('secret_form.failed_to_create_secret', { errorMessage: errorMessage })
                 );

@@ -31,7 +31,7 @@ function extractErrorMessage(errorData: ApiError): string {
 }
 
 const client = hc<AppType>('/api', {
-    fetch(input, init) {
+    fetch(input: RequestInfo | URL, init?: RequestInit) {
         return fetch(input, init).then(async (res) => {
             if (!res.ok) {
                 const errorData: ApiError = await res.json();

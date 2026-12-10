@@ -214,7 +214,7 @@ export const decryptFile = async (
     fullMessage: Uint8Array,
     userEncryptionKey: string,
     salt: string
-): Promise<Uint8Array> => {
+): Promise<Uint8Array<ArrayBuffer>> => {
     const key = await getDerivedKey(userEncryptionKey, salt);
     const iv = fullMessage.slice(0, 12);
     const ciphertext = fullMessage.slice(12);

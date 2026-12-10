@@ -46,7 +46,7 @@ export function SetupPage() {
 
             if (!res.ok) {
                 const data = await res.json();
-                throw new Error(data.error || 'Setup failed');
+                throw new Error(('error' in data && data.error) || 'Setup failed');
             }
 
             toast.success(t('setup_page.success'));

@@ -1,4 +1,4 @@
-import { adminClient, twoFactorClient } from 'better-auth/client/plugins';
+import { adminClient, twoFactorClient, usernameClient } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
 
 export const authClient = createAuthClient({
@@ -10,5 +10,7 @@ export const authClient = createAuthClient({
             },
         }),
         adminClient(),
+        // Types and routes of the server's username plugin (signIn.username).
+        usernameClient(),
     ],
 });

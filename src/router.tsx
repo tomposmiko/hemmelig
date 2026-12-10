@@ -24,7 +24,7 @@ import { SecretPage } from './pages/SecretPage';
 import { SetupPage } from './pages/SetupPage';
 import { TermsPage } from './pages/TermsPage';
 import { Verify2FAPage } from './pages/Verify2FAPage';
-import { useHemmeligStore } from './store/hemmeligStore';
+import { type HemmeligSettings, useHemmeligStore } from './store/hemmeligStore';
 import { useUserStore } from './store/userStore';
 
 // Check if initial setup is needed
@@ -53,7 +53,9 @@ const loadPublicSettings = async () => {
             console.error('Failed to fetch instance settings');
             return null;
         }
-        const settings = await res.json();
+        // The store's settings type is kept by hand; the response type allows
+        // null database values.
+        const settings = (await res.json()) as HemmeligSettings;
         useHemmeligStore.getState().setSettings(settings);
         publicSettingsLoaded = true;
         return settings;
@@ -72,14 +74,6 @@ const instanceSettingsLoader = async () => {
     }
 
     return loadPublicSettings();
-};
-
-// Loader to fetch user session and update store
-const userSessionLoader = async () => {
-    const { data, error } = await authClient.getSession();
-    const user = data?.user ?? null;
-    useUserStore.getState().setUser(user);
-    return { user, error };
 };
 
 // Combined loader for dashboard layout
@@ -239,7 +233,7 @@ export const router = createBrowserRouter([
                 index: true,
                 element: <SecretsPage />,
                 loader: async () => {
-                    const res = await api.secrets.$get();
+                    const res = await api.secrets.$get({ query: {} });
                     return await res.json();
                 },
             },
@@ -252,13 +246,8 @@ export const router = createBrowserRouter([
                         if (res.status === 401) {
                             return redirect('/login');
                         }
-                        const accountData = await res.json();
-                        // Get 2FA status from the user store (already loaded by dashboardLoader)
-                        const user = useUserStore.getState().user;
-                        return {
-                            ...accountData,
-                            twoFactorEnabled: user?.twoFactorEnabled || false,
-                        };
+                        // The response includes the 2FA state from the database.
+                        return await res.json();
                     } catch {
                         return redirect('/login');
                     }
@@ -378,7 +367,7 @@ export const router = createBrowserRouter([
                 element: <SecretRequestsPage />,
                 loader: async () => {
                     try {
-                        const res = await api['secret-requests'].$get();
+                        const res = await api['secret-requests'].$get({ query: {} });
                         if (res.ok) {
                             return await res.json();
                         }
