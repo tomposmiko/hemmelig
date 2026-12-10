@@ -38,10 +38,11 @@ async function checkDatabase(): Promise<CheckResult> {
             latency_ms: Date.now() - start,
         };
     } catch (error) {
+        // The endpoint is public, so the details go to the log only.
+        console.error('Health check: database unavailable:', error);
         return {
             status: 'unhealthy',
             latency_ms: Date.now() - start,
-            error: error instanceof Error ? error.message : 'Database connection failed',
         };
     }
 }
@@ -63,9 +64,10 @@ async function checkStorage(): Promise<CheckResult> {
             status: 'healthy',
         };
     } catch (error) {
+        // The endpoint is public, so the details go to the log only.
+        console.error('Health check: storage unavailable:', error);
         return {
             status: 'unhealthy',
-            error: error instanceof Error ? error.message : 'Storage check failed',
         };
     }
 }
@@ -85,12 +87,15 @@ function checkMemory(): CheckResult {
     const RSS_THRESHOLD_MB = 1024;
     const isHealthy = rssMB < RSS_THRESHOLD_MB;
 
+    // The endpoint is public, so the memory figures go to the log only.
+    if (!isHealthy) {
+        console.warn(
+            `Health check: memory above threshold (rss ${rssMB} MB, heap ${heapUsedMB}/${heapTotalMB} MB, threshold ${RSS_THRESHOLD_MB} MB)`
+        );
+    }
+
     return {
         status: isHealthy ? 'healthy' : 'unhealthy',
-        heap_used_mb: heapUsedMB,
-        heap_total_mb: heapTotalMB,
-        rss_mb: rssMB,
-        rss_threshold_mb: RSS_THRESHOLD_MB,
     };
 }
 
