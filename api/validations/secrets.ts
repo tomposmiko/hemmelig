@@ -39,6 +39,9 @@ const secretSchema = {
     // Deprecated. Raw passwords are rejected on creation so they never reach the server.
     password: z.string().max(1024).optional(),
     passwordVerifier: passwordVerifierSchema.optional(),
+    // "combined": the client derived the key from the link key and the password
+    // together. Without it, a verifier means the key is the password alone.
+    keyScheme: z.enum(['combined']).optional(),
     expiresAt: z
         .number()
         .refine(

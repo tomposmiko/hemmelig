@@ -172,7 +172,7 @@
         "hide_qr": "Hide QR",
         "qr_title": "QR code of the full link",
         "qr_description": "Scan to open on another device. Contains the key — treat it like the link.",
-        "password_warning": "The key is derived from the password, so the link alone can't decrypt. Send the password over a different channel.",
+        "password_warning": "The key is derived from the link and the password together, so the link alone can't decrypt. Send the password over a different channel.",
         "your_secrets": "Your secrets"
     },
     "security_settings": {

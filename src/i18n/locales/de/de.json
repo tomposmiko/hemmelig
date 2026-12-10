@@ -172,7 +172,7 @@
         "hide_qr": "QR ausblenden",
         "qr_title": "QR-Code des vollständigen Links",
         "qr_description": "Scannen, um es auf einem anderen Gerät zu öffnen. Enthält den Schlüssel — behandle ihn wie den Link.",
-        "password_warning": "Der Schlüssel wird aus dem Passwort abgeleitet, daher kann der Link allein nicht entschlüsseln. Sende das Passwort über einen anderen Kanal.",
+        "password_warning": "Der Schlüssel wird aus dem Link und dem Passwort gemeinsam abgeleitet, daher kann der Link allein nicht entschlüsseln. Sende das Passwort über einen anderen Kanal.",
         "your_secrets": "Deine Geheimnisse"
     },
     "security_settings": {

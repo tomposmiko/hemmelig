@@ -8,6 +8,7 @@ import { inputClassName } from '../components/Input';
 import { useCopyFeedbackWithId } from '../hooks/useCopyFeedback';
 import { api, apiRaw } from '../lib/api';
 import {
+    combineKeyAndPassword,
     decrypt,
     decryptFile,
     derivePasswordVerifier,
@@ -27,7 +28,12 @@ interface SecretLoaderData {
     /** Views left. Null means no view limit. */
     views: number | null;
     files: SecretFile[];
-    passwordScheme?: 'derived' | 'legacy' | null;
+    /**
+     * combined: the key comes from the link key and the password together.
+     * derived: the key is the password, and the server checks a verifier.
+     * legacy: the key is the password, and the server checks the raw password.
+     */
+    passwordScheme?: 'combined' | 'derived' | 'legacy' | null;
     salt?: string | null;
 }
 
@@ -101,27 +107,45 @@ export function SecretPage() {
     // Use URL key if available, otherwise use manually entered key
     const decryptionKey = decryptionKeyFromUrl || decryptionKeyInput;
 
-    // Check if we need manual key entry (no key in URL and not password protected)
-    const needsManualKeyEntry = !decryptionKeyFromUrl && !isPasswordProtected;
+    // Combined secrets need the link key and the password. Older
+    // password-protected secrets need only the password.
+    const isCombined = initialData?.passwordScheme === 'combined';
+
+    // Check if we need manual key entry: no key in the URL, and the secret needs one
+    const needsManualKeyEntry = !decryptionKeyFromUrl && (!isPasswordProtected || isCombined);
+
+    /** Returns the key string for decryption from the link key and the password. */
+    const resolveDecryptionKey = useCallback(
+        (password: string) => {
+            if (isCombined) {
+                return combineKeyAndPassword(decryptionKey, password);
+            }
+            return password ? generateEncryptionKey(password) : decryptionKey;
+        },
+        [decryptionKey, isCombined]
+    );
 
     const fetchSecretContent = useCallback(
         async (password: string) => {
             setIsLoading(true);
             setDecryptionError(null);
             try {
-                const finalDecryptionKey = password
-                    ? generateEncryptionKey(password)
-                    : decryptionKey;
+                const finalDecryptionKey = resolveDecryptionKey(password);
 
-                // Send only the access verifier for derived secrets. The password and
-                // the decryption key never leave the browser.
+                // Send only the access verifier for derived and combined secrets. The
+                // password and the decryption key never leave the browser.
                 let json: { password?: string; passwordVerifier?: string } = {};
                 if (isPasswordProtected) {
-                    if (initialData?.passwordScheme === 'derived') {
+                    if (isCombined || initialData?.passwordScheme === 'derived') {
                         if (!salt) {
                             throw new Error('Missing salt for password verification');
                         }
-                        json = { passwordVerifier: await derivePasswordVerifier(password, salt) };
+                        json = {
+                            passwordVerifier: await derivePasswordVerifier(
+                                finalDecryptionKey,
+                                salt
+                            ),
+                        };
                     } else {
                         json = { password };
                     }
@@ -197,7 +221,15 @@ export function SecretPage() {
                 setIsLoading(false);
             }
         },
-        [decryptionKey, id, initialData?.passwordScheme, isPasswordProtected, salt, t]
+        [
+            id,
+            initialData?.passwordScheme,
+            isCombined,
+            isPasswordProtected,
+            resolveDecryptionKey,
+            salt,
+            t,
+        ]
     );
 
     useEffect(() => {
@@ -216,9 +248,7 @@ export function SecretPage() {
     };
 
     const handleDownload = async (file: SecretFile) => {
-        const finalDecryptionKey = passwordInput
-            ? generateEncryptionKey(passwordInput)
-            : decryptionKey;
+        const finalDecryptionKey = resolveDecryptionKey(passwordInput);
         const response = await api.files[':id'].$get(
             { param: { id: file.id } },
             { headers: { 'x-hemmelig-file-token': file.token } }

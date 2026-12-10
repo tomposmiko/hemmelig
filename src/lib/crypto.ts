@@ -13,6 +13,17 @@ export const generateEncryptionKey = (password?: string): string => {
 };
 
 /**
+ * Combines the random key from the link with the password of a
+ * password-protected secret (scheme "combined"). Decryption then needs both the
+ * link and the password. The random key is a nanoid, which never contains ":".
+ * @param {string} linkKey - The random key from the URL fragment.
+ * @param {string} password - The password of the secret.
+ * @returns {string} - The key string for PBKDF2.
+ */
+export const combineKeyAndPassword = (linkKey: string, password: string): string =>
+    `${linkKey}:${password}`;
+
+/**
  * Generates a random 256-bit (32-byte) salt.
  * @returns {string} A 32-character string to be used as a salt.
  */
@@ -82,7 +93,8 @@ export const hexToBytes = (hex: string): Uint8Array | null => {
  * Derives the access verifier for a password-protected secret.
  * The verifier is the hex-encoded SHA-256 digest of the derived AES key.
  * The server stores only this verifier and never receives the password or key.
- * @param {string} password - The user's password.
+ * @param {string} password - The key string: the password for the "derived"
+ * scheme, or the result of combineKeyAndPassword for the "combined" scheme.
  * @param {string} salt - The salt used for key derivation.
  * @returns {Promise<string>} - A hex-encoded verifier.
  */

@@ -36,9 +36,10 @@ export const SecretSettings = () => {
     const [isBurning, setIsBurning] = useState(false);
 
     // The short link form carries the key as the whole fragment. Browsers never
-    // send the fragment to the server. Password-protected links carry no key.
+    // send the fragment to the server. Password-protected secrets need the key
+    // from the link and the password together.
     const linkBase = `${window.location.origin}/s/${secretId}`;
-    const linkFragment = password ? '' : `#${decryptionKey}`;
+    const linkFragment = `#${decryptionKey}`;
     const secretUrl = linkBase + linkFragment;
 
     useEffect(() => {

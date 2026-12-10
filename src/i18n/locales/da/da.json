@@ -172,7 +172,7 @@
         "hide_qr": "Skjul QR",
         "qr_title": "QR-kode med hele linket",
         "qr_description": "Scan for at åbne på en anden enhed. Indeholder nøglen — behandl den som linket.",
-        "password_warning": "Nøglen udledes af adgangskoden, så linket alene kan ikke dekryptere. Send adgangskoden via en anden kanal.",
+        "password_warning": "Nøglen udledes af linket og adgangskoden tilsammen, så linket alene kan ikke dekryptere. Send adgangskoden via en anden kanal.",
         "your_secrets": "Dine hemmeligheder"
     },
     "security_settings": {

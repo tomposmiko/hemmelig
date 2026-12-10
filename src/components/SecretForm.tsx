@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import {
     bytesToHex,
+    combineKeyAndPassword,
     derivePasswordVerifier,
     encrypt,
     encryptFile,
@@ -50,7 +51,13 @@ export function SecretForm() {
         setIsLoading(true);
 
         const secretPassword = password || null;
-        const encryptionKey = generateEncryptionKey(secretPassword ?? undefined);
+        // The link always carries a random key. With a password, the encryption
+        // key combines both, so neither the link nor the password alone decrypts
+        // the secret, and the server cannot guess the password offline.
+        const linkKey = generateEncryptionKey();
+        const encryptionKey = secretPassword
+            ? combineKeyAndPassword(linkKey, secretPassword)
+            : linkKey;
         const salt = generateSalt();
 
         const attachedFiles: { id: string; token: string }[] = [];
@@ -87,7 +94,7 @@ export function SecretForm() {
         // Derive a verifier so the server can gate access without ever seeing
         // the password or the encryption key.
         const passwordVerifier = secretPassword
-            ? await derivePasswordVerifier(secretPassword, salt)
+            ? await derivePasswordVerifier(encryptionKey, salt)
             : undefined;
 
         // Transform empty strings to null for nullable fields
@@ -96,6 +103,7 @@ export function SecretForm() {
             title: encryptedTitle,
             salt,
             passwordVerifier,
+            keyScheme: secretPassword ? ('combined' as const) : undefined,
             expiresAt,
             // "Burn after time" removes the view limit, so the secret lives until it
             // expires. The API flag `isBurnable` means "burn after the last view" for
@@ -117,7 +125,7 @@ export function SecretForm() {
                     'deleteToken' in data && typeof data.deleteToken === 'string'
                         ? data.deleteToken
                         : null;
-                setSecretIdAndKeys(data.id, encryptionKey, secretPassword, deleteToken);
+                setSecretIdAndKeys(data.id, linkKey, secretPassword, deleteToken);
             } else {
                 const errorMessage =
                     data?.error?.issues?.[0]?.message ||

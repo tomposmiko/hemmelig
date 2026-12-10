@@ -151,8 +151,10 @@ export async function createSecret(options: SecretOptions): Promise<CreateSecret
         throw new Error('Views must be between 1 and 9999');
     }
 
-    // Generate encryption key and salt
-    const encryptionKey = password || generateKey();
+    // Generate the link key and salt. A password is combined with the link key,
+    // so the secret needs both the link and the password to decrypt.
+    const linkKey = generateKey();
+    const encryptionKey = password ? `${linkKey}:${password}` : linkKey;
     const salt = generateSalt();
 
     // Encrypt the secret (and title if provided)
@@ -161,7 +163,7 @@ export async function createSecret(options: SecretOptions): Promise<CreateSecret
 
     // Derive an access verifier so the password never reaches the server.
     const passwordVerifier = password
-        ? createHash('sha256').update(deriveKey(password, salt)).digest('hex')
+        ? createHash('sha256').update(deriveKey(encryptionKey, salt)).digest('hex')
         : null;
 
     // Prepare the request payload
@@ -180,6 +182,7 @@ export async function createSecret(options: SecretOptions): Promise<CreateSecret
     // Password-protected secrets send only the verifier, never the password.
     if (passwordVerifier) {
         payload.passwordVerifier = passwordVerifier;
+        payload.keyScheme = 'combined';
     }
 
     // Make the API request
@@ -201,8 +204,9 @@ export async function createSecret(options: SecretOptions): Promise<CreateSecret
     const data = (await response.json()) as { id: string };
 
     // Construct the short link: /s/<id>#<key>
-    // If no password was provided, include the decryption key in the URL fragment
-    const url = password ? `${baseUrl}/s/${data.id}` : `${baseUrl}/s/${data.id}#${encryptionKey}`;
+    // The fragment always holds the link key. A password-protected secret also
+    // needs the password, which is shared separately.
+    const url = `${baseUrl}/s/${data.id}#${linkKey}`;
 
     return {
         url,

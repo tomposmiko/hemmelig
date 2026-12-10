@@ -172,7 +172,7 @@
         "hide_qr": "Masquer le QR",
         "qr_title": "Code QR du lien complet",
         "qr_description": "Scannez pour ouvrir sur un autre appareil. Il contient la clé : traitez-le comme le lien.",
-        "password_warning": "La clé est dérivée du mot de passe, le lien seul ne peut donc pas déchiffrer. Envoyez le mot de passe par un autre canal.",
+        "password_warning": "La clé est dérivée du lien et du mot de passe ensemble, le lien seul ne peut donc pas déchiffrer. Envoyez le mot de passe par un autre canal.",
         "your_secrets": "Vos secrets"
     },
     "security_settings": {

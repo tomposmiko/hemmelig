@@ -172,7 +172,7 @@
         "hide_qr": "Dölj QR",
         "qr_title": "QR-kod för hela länken",
         "qr_description": "Skanna för att öppna på en annan enhet. Innehåller nyckeln — behandla den som länken.",
-        "password_warning": "Nyckeln härleds från lösenordet, så länken ensam kan inte dekryptera. Skicka lösenordet via en annan kanal.",
+        "password_warning": "Nyckeln härleds från länken och lösenordet tillsammans, så länken ensam kan inte dekryptera. Skicka lösenordet via en annan kanal.",
         "your_secrets": "Dina hemligheter"
     },
     "security_settings": {

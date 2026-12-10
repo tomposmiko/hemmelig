@@ -69,8 +69,8 @@ Hemmelig uses **AES-256-GCM** via the **Web Crypto API** for several important r
 
 ### Encryption Process
 
-1. **Key Generation**: A 32-character random key is generated using `nanoid`, or a user-provided password is used directly
-2. **Key Derivation**: PBKDF2 derives a 256-bit AES key from the password/key and a unique salt
+1. **Key Generation**: A 32-character random key is generated using `nanoid`. With a password, the key string is `<random key>:<password>`
+2. **Key Derivation**: PBKDF2 derives a 256-bit AES key from the key string and a unique salt
 3. **Encryption**: AES-256-GCM encrypts the plaintext with a random 96-bit IV
 4. **Output Format**: `IV (12 bytes) || Ciphertext`
 
@@ -78,17 +78,26 @@ Hemmelig uses **AES-256-GCM** via the **Web Crypto API** for several important r
 
 When you set a password on a secret:
 
-- The password is used to derive the encryption key with PBKDF2 and the secret's unique salt
+- The random key from the link and the password are combined as `<random key>:<password>`, and PBKDF2 derives the encryption key from that string and the secret's unique salt
+- The URL includes the `#<key>` fragment, and the recipient must also enter the password, so decryption needs both
 - The client sends only a verifier, the SHA-256 digest of the derived key, to the server
-- The server stores the verifier and compares it on retrieval without ever seeing the password or key
-- The URL does **not** include the `#<key>` fragment
-- The recipient must enter the password manually to decrypt the secret
-- This allows you to share the URL and password through separate channels for additional security
+- The server stores the verifier as `v3:<hex>` and compares it on retrieval without ever seeing the password or key
+- Because the random key never reaches the server, the stored ciphertext, salt and verifier are not enough to guess the password offline
+- Share the URL and the password through separate channels
+
+### Older password-protected secrets
+
+Secrets created before the combined scheme still decrypt; there is no migration:
+
+- **v2** (verifier stored as `v2:<hex>`): the key was derived from the password alone, and the link has no `#<key>` fragment
+- **Legacy** (Argon2 hash): created before verifier-based access; the raw password is sent for server-side comparison
+
+`GET /api/secrets/:id/check` returns `passwordScheme` as `combined`, `derived` (v2) or `legacy`, and the salt for `combined` and `derived`. A cached frontend from before the combined scheme cannot open `combined` secrets; reloading the page fixes this.
 
 ### Decryption Process
 
 1. **Parse**: Extract the 12-byte IV from the beginning of the encrypted data
-2. **Key Derivation**: PBKDF2 derives the same AES key using the password/key and salt
+2. **Key Derivation**: PBKDF2 derives the same AES key using the key string and salt
 3. **Decryption**: AES-GCM decrypts and authenticates the ciphertext
 
 Legacy password-protected secrets, created before verifier-based access, still require the raw password for server-side Argon2 comparison. New secrets never send the password or key to the server.

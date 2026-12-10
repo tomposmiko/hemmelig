@@ -172,7 +172,7 @@
         "hide_qr": "QR verbergen",
         "qr_title": "QR-code van de volledige link",
         "qr_description": "Scan om te openen op een ander apparaat. Bevat de sleutel — behandel hem als de link.",
-        "password_warning": "De sleutel wordt afgeleid van het wachtwoord, dus de link alleen kan niet ontsleutelen. Stuur het wachtwoord via een ander kanaal.",
+        "password_warning": "De sleutel wordt afgeleid van de link en het wachtwoord samen, dus de link alleen kan niet ontsleutelen. Stuur het wachtwoord via een ander kanaal.",
         "your_secrets": "Je geheimen"
     },
     "security_settings": {

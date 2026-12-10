@@ -172,7 +172,7 @@
         "hide_qr": "Ocultar QR",
         "qr_title": "Código QR del enlace completo",
         "qr_description": "Escanéalo para abrirlo en otro dispositivo. Contiene la clave: trátalo como el enlace.",
-        "password_warning": "La clave se deriva de la contraseña, así que el enlace por sí solo no puede descifrar. Envía la contraseña por otro canal.",
+        "password_warning": "La clave se deriva del enlace y la contraseña juntos, así que el enlace por sí solo no puede descifrar. Envía la contraseña por otro canal.",
         "your_secrets": "Tus secretos"
     },
     "security_settings": {

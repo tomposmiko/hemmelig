@@ -159,7 +159,10 @@ const app = new Hono<{
                             };
                         }
 
-                        const isDerived = item.password.startsWith('v2:');
+                        // v2 (password only) and v3 (link key and password)
+                        // both store a client-side verifier after the prefix.
+                        const isDerived =
+                            item.password.startsWith('v2:') || item.password.startsWith('v3:');
                         const isValid = isDerived
                             ? !!data.passwordVerifier &&
                               compareVerifier(data.passwordVerifier, item.password.slice(3))
@@ -283,9 +286,11 @@ const app = new Hono<{
             }
 
             const passwordScheme = item.password
-                ? item.password.startsWith('v2:')
-                    ? 'derived'
-                    : 'legacy'
+                ? item.password.startsWith('v3:')
+                    ? 'combined'
+                    : item.password.startsWith('v2:')
+                      ? 'derived'
+                      : 'legacy'
                 : null;
 
             return c.json({
@@ -294,7 +299,9 @@ const app = new Hono<{
                 isPasswordProtected: !!item.password,
                 passwordScheme,
                 // The salt is required to derive the verifier before retrieval.
-                ...(passwordScheme === 'derived' ? { salt: item.salt } : {}),
+                ...(passwordScheme === 'derived' || passwordScheme === 'combined'
+                    ? { salt: item.salt }
+                    : {}),
             });
         } catch (error) {
             console.error(`Failed to check secret ${c.req.param('id')}:`, error);
@@ -333,6 +340,7 @@ const app = new Hono<{
                     expiresAt,
                     password,
                     passwordVerifier,
+                    keyScheme,
                     fileIds,
                     files: attachedFiles,
                     salt,
@@ -358,6 +366,10 @@ const app = new Hono<{
                         { error: 'Password protection is disabled on this instance.' },
                         403
                     );
+                }
+
+                if (keyScheme && !passwordVerifier) {
+                    return c.json({ error: 'keyScheme requires a password verifier.' }, 400);
                 }
 
                 if (rest.ipRange && settings?.allowIpRestriction === false) {
@@ -388,7 +400,11 @@ const app = new Hono<{
                     salt,
                     // Title is required by the database, default to empty Uint8Array if not provided
                     title: title ?? new Uint8Array(0),
-                    password: passwordVerifier ? `v2:${passwordVerifier}` : null,
+                    // v3 marks a key derived from the link key and the password,
+                    // v2 a key derived from the password alone.
+                    password: passwordVerifier
+                        ? `${keyScheme === 'combined' ? 'v3' : 'v2'}:${passwordVerifier}`
+                        : null,
                     expiresAt: new Date(Date.now() + expiresAt * 1000),
                     ...(attachedFiles && {
                         files: { connect: attachedFiles.map((file) => ({ id: file.id })) },

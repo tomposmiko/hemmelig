@@ -172,7 +172,7 @@
         "hide_qr": "Nascondi QR",
         "qr_title": "Codice QR del link completo",
         "qr_description": "Scansiona per aprirlo su un altro dispositivo. Contiene la chiave: trattalo come il link.",
-        "password_warning": "La chiave deriva dalla password, quindi il link da solo non può decifrare. Invia la password tramite un altro canale.",
+        "password_warning": "La chiave deriva dal link e dalla password insieme, quindi il link da solo non può decifrare. Invia la password tramite un altro canale.",
         "your_secrets": "I tuoi segreti"
     },
     "security_settings": {

@@ -172,7 +172,7 @@
         "hide_qr": "隐藏二维码",
         "qr_title": "完整链接的二维码",
         "qr_description": "扫描以在其他设备上打开。其中包含密钥——请像对待链接一样对待它。",
-        "password_warning": "密钥由密码派生，因此仅凭链接无法解密。请通过其他渠道发送密码。",
+        "password_warning": "密钥由链接和密码共同派生，因此仅凭链接无法解密。请通过其他渠道发送密码。",
         "your_secrets": "你的秘密"
     },
     "security_settings": {
