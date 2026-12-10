@@ -325,6 +325,19 @@ const app = new Hono<{
                     );
                 }
 
+                // The UI hides disabled options, but API clients can still send
+                // them, so the instance policy is enforced here as well.
+                if (passwordVerifier && settings?.allowPasswordProtection === false) {
+                    return c.json(
+                        { error: 'Password protection is disabled on this instance.' },
+                        403
+                    );
+                }
+
+                if (rest.ipRange && settings?.allowIpRestriction === false) {
+                    return c.json({ error: 'IP restriction is disabled on this instance.' }, 403);
+                }
+
                 // Deprecated unsigned attachments are rejected so clients upgrade.
                 if (fileIds && fileIds.length > 0) {
                     return c.json(
