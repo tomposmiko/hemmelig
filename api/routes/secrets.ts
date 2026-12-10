@@ -221,8 +221,13 @@ const app = new Hono<{
                         ...itemWithoutPassword,
                         views: newViews,
                         burned,
-                        // Lets the viewer delete the secret after reading it.
-                        deleteToken: createDeleteToken(id),
+                        // Lets the viewer delete the secret after reading it, when
+                        // that takes nothing from other viewers: the secret burns
+                        // after the last view, or this reveal used the last view.
+                        deleteToken:
+                            item.isBurnable === true || newViews === 0
+                                ? createDeleteToken(id)
+                                : null,
                         files: item.files.map((file) => ({
                             id: file.id,
                             filename: file.filename,
