@@ -11,7 +11,7 @@ import {
     unbanUserAsAdmin,
 } from '../lib/admin-users';
 import prisma from '../lib/db';
-import { authMiddleware, checkAdmin } from '../middlewares/auth';
+import { authMiddleware, checkAdmin, sessionOnly } from '../middlewares/auth';
 import { idParamSchema } from '../validations/shared';
 import {
     banUserSchema,
@@ -49,6 +49,8 @@ const toAdminError = (error: unknown): { message: string; status: 400 | 404 | 40
 };
 
 // Admin user management. Accepts an admin session or an admin's API key.
+// Routes that create users or change credentials, emails or roles need a
+// signed-in session, so a leaked admin API key cannot take over accounts.
 export const userRoute = new Hono<Env>()
     .use(authMiddleware)
     .use(checkAdmin)
@@ -103,7 +105,7 @@ export const userRoute = new Hono<Env>()
             });
         }
     )
-    .post('/', zValidator('json', createUserSchema), async (c) => {
+    .post('/', sessionOnly, zValidator('json', createUserSchema), async (c) => {
         try {
             const user = await createUserAsAdmin(c.req.valid('json'));
             return c.json(user, 201);
@@ -114,6 +116,7 @@ export const userRoute = new Hono<Env>()
     })
     .put(
         '/:id',
+        sessionOnly,
         zValidator('param', idParamSchema),
         zValidator('json', updateUserSchema),
         async (c) => {
@@ -202,6 +205,7 @@ export const userRoute = new Hono<Env>()
     })
     .put(
         '/:id/password',
+        sessionOnly,
         zValidator('param', idParamSchema),
         zValidator('json', setUserPasswordSchema),
         async (c) => {
