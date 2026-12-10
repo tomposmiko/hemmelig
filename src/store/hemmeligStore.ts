@@ -33,6 +33,8 @@ export type HemmeligSettings = {
     disableEmailPasswordSignup: boolean;
     primaryColor: string;
     importantMessage: string;
+    /** True when the server records page views (HEMMELIG_ANALYTICS_ENABLED). */
+    analyticsEnabled: boolean;
 };
 
 // Admin-only settings types (for InstancePage)

@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import config from '../config';
+import { isAnalyticsEnabled } from '../lib/analytics';
 import { ADMIN_SETTINGS_FIELDS, PUBLIC_SETTINGS_FIELDS } from '../lib/constants';
 import prisma from '../lib/db';
 import settingsCache, { setCachedInstanceSettings } from '../lib/settings';
@@ -29,7 +30,7 @@ const app = new Hono()
                         ([key]) => key in PUBLIC_SETTINGS_FIELDS
                     )
                 );
-                return c.json(publicSettings);
+                return c.json({ ...publicSettings, analyticsEnabled: isAnalyticsEnabled() });
             }
 
             let dbSettings = await prisma.instanceSettings.findFirst({
@@ -54,7 +55,12 @@ const app = new Hono()
                 Object.entries(values).filter(([key]) => key in PUBLIC_SETTINGS_FIELDS)
             );
 
-            return c.json({ ...dbSettings, ...publicOverrides });
+            // The frontend sends page views only when analytics is on.
+            return c.json({
+                ...dbSettings,
+                ...publicOverrides,
+                analyticsEnabled: isAnalyticsEnabled(),
+            });
         } catch (error) {
             console.error('Failed to fetch public instance settings:', error);
             return c.json({ error: 'Failed to fetch instance settings' }, 500);
