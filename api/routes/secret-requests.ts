@@ -170,8 +170,8 @@ const app = new Hono<{
                 },
             });
 
-            // Get the base URL from the request
-            const origin = c.req.header('origin') || process.env.HEMMELIG_BASE_URL || '';
+            // The configured public URL wins over the client's Origin header.
+            const origin = process.env.HEMMELIG_BASE_URL || c.req.header('origin') || '';
 
             return c.json(
                 {
@@ -222,8 +222,8 @@ const app = new Hono<{
                 return c.json({ error: 'Forbidden' }, 403);
             }
 
-            // Get the base URL from the request
-            const origin = c.req.header('origin') || process.env.HEMMELIG_BASE_URL || '';
+            // The configured public URL wins over the client's Origin header.
+            const origin = process.env.HEMMELIG_BASE_URL || c.req.header('origin') || '';
 
             return c.json({
                 ...request,
