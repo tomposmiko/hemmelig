@@ -24,6 +24,8 @@ Complete reference for all environment variables supported by Hemmelig.
 
 When the instance runs behind a reverse proxy or a load balancer, set `HEMMELIG_TRUSTED_PROXIES` to the address or range of the proxy. If it is not set, every client gets the proxy's address. All clients then share one rate limit, and IP restrictions on secrets check the proxy instead of the visitor. The server logs a warning when a request with forwarded headers comes from a private address and no trusted proxy is set.
 
+For every proxy, network and process setting that the security controls depend on, with checks and nginx and Traefik examples, see [Deployment Requirements](./deployment-requirements.md).
+
 ## General Settings
 
 | Variable                        | Description                                   | Default |
