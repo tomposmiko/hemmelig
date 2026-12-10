@@ -26,8 +26,8 @@ import {
 
 interface SecretCreateData {
     salt: string;
-    secret: Uint8Array;
-    title?: Uint8Array | null;
+    secret: Uint8Array<ArrayBuffer>;
+    title: Uint8Array<ArrayBuffer>;
     password: string | null;
     expiresAt: Date;
     // Null means no view limit. The secret then lives until it expires.
@@ -35,7 +35,9 @@ interface SecretCreateData {
     isBurnable?: boolean;
     ipRange?: string | null;
     files?: { connect: { id: string }[] };
-    userId?: string;
+    // A relation connect, like files. Prisma does not accept a plain userId
+    // together with a relation field.
+    user?: { connect: { id: string } };
 }
 
 const app = new Hono<{
@@ -412,7 +414,7 @@ const app = new Hono<{
                 };
 
                 if (user) {
-                    data.userId = user.id;
+                    data.user = { connect: { id: user.id } };
                 }
 
                 const item = await prisma.secrets.create({ data });

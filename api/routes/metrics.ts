@@ -37,7 +37,9 @@ const visitorsViews30dGauge = new Gauge({
     registers: [metricsRegistry],
 });
 
-const httpRequestDuration = new Histogram({
+// Registered so the metric stays in the output. Nothing records request
+// durations yet, so no variable keeps it.
+new Histogram({
     name: 'hemmelig_http_request_duration_seconds',
     help: 'Duration of HTTP requests in seconds',
     labelNames: ['method', 'route', 'status_code'],

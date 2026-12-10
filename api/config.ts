@@ -336,13 +336,38 @@ if (!process.env.HEMMELIG_ANALYTICS_HMAC_SECRET && config.analytics.enabled) {
     );
 }
 
+type Config = typeof config;
+
+/** Every dot-notation path into the configuration, such as 'server.port'. */
+type ConfigPath = {
+    [K in keyof Config & string]: Config[K] extends readonly unknown[]
+        ? K
+        : Config[K] extends object
+          ? K | `${K}.${keyof Config[K] & string}`
+          : K;
+}[keyof Config & string];
+
+/** The type of the configuration value at a dot-notation path. */
+type ConfigValue<P extends ConfigPath> = P extends `${infer K}.${infer R}`
+    ? K extends keyof Config
+        ? R extends keyof Config[K]
+            ? Config[K][R]
+            : never
+        : never
+    : P extends keyof Config
+      ? Config[P]
+      : never;
+
 /**
  * A type-safe utility to get a value from the configuration.
- * Its return type is inferred from the type of the default value.
+ * With a known path, the return type is the type of that configuration value.
+ * Otherwise it is inferred from the type of the default value.
  * @param path The dot-notation path to the config value (e.g., 'server.port').
  * @param defaultValue A default value to return if the path is not found.
  * @returns The found configuration value or the default value.
  */
+function get<P extends ConfigPath>(path: P): ConfigValue<P>;
+function get<T>(path: string, defaultValue?: T): T;
 function get<T>(path: string, defaultValue?: T): T {
     return dlv(config, path, defaultValue) as T;
 }

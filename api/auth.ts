@@ -50,30 +50,28 @@ const buildBetterAuthSocialProviders = () => {
     return betterAuthProviders;
 };
 
-// Build better-auth plugins array
-const buildPlugins = () => {
-    const plugins: any[] = [username(), admin(), twoFactor()];
-
+// The generic OAuth plugin, only when providers are configured. The other
+// plugins are listed in the betterAuth call, so their types reach the session
+// user (username, role, twoFactorEnabled).
+const buildGenericOAuthPlugins = (): ReturnType<typeof genericOAuth>[] => {
     const genericProviders = config.getGenericOAuthProviders();
-    if (genericProviders.length > 0) {
-        plugins.push(
-            genericOAuth({
-                // displayName, label and icon are UI-only fields. Better Auth does not get them.
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                config: genericProviders.map(({ displayName, label, icon, ...provider }) => ({
-                    ...provider,
-                    // Map profile to include username
-                    mapProfileToUser: (profile: any) => ({
-                        username: generateUsernameFromEmail(
-                            profile.email || profile.name || 'user'
-                        ),
-                    }),
-                })),
-            })
-        );
+    if (genericProviders.length === 0) {
+        return [];
     }
 
-    return plugins;
+    return [
+        genericOAuth({
+            // displayName, label and icon are UI-only fields. Better Auth does not get them.
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            config: genericProviders.map(({ displayName, label, icon, ...provider }) => ({
+                ...provider,
+                // Map profile to include username
+                mapProfileToUser: (profile: { email?: string | null; name?: string | null }) => ({
+                    username: generateUsernameFromEmail(profile.email || profile.name || 'user'),
+                }),
+            })),
+        }),
+    ];
 };
 
 // Set while the initial setup creates the first administrator. Clients cannot
@@ -145,7 +143,7 @@ export const auth = betterAuth({
             ],
         },
     },
-    plugins: buildPlugins(),
+    plugins: [username(), admin(), twoFactor(), ...buildGenericOAuthPlugins()],
     trustedOrigins: config.get('trustedOrigins'),
     hooks: {
         before: async (context) => {

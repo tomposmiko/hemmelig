@@ -1,6 +1,16 @@
 import * as argon2 from 'argon2';
 import { timingSafeEqual } from 'crypto';
 
+/** The part of Bun's password API that this module uses. */
+interface BunPasswordApi {
+    hash(password: string): Promise<string>;
+    verify(password: string, hash: string): Promise<boolean>;
+}
+
+/** Returns Bun's password API when the server runs on Bun, otherwise undefined. */
+const getBunPassword = (): BunPasswordApi | undefined =>
+    (globalThis as { Bun?: { password?: BunPasswordApi } }).Bun?.password;
+
 /**
  * Hashes a password using Argon2id.
  * Uses Bun.password if available, otherwise falls back to argon2 npm package.
@@ -11,8 +21,9 @@ import { timingSafeEqual } from 'crypto';
 export async function hash(password: string): Promise<string> {
     try {
         // Try Bun's native password hashing first (uses Argon2)
-        if (typeof Bun !== 'undefined' && Bun.password) {
-            return await Bun.password.hash(password);
+        const bunPassword = getBunPassword();
+        if (bunPassword) {
+            return await bunPassword.hash(password);
         }
 
         // Fallback to argon2 npm package (Argon2id)
@@ -37,8 +48,9 @@ export async function hash(password: string): Promise<string> {
 export async function compare(password: string, storedHash: string): Promise<boolean> {
     try {
         // Try Bun's native password verification first
-        if (typeof Bun !== 'undefined' && Bun.password) {
-            return await Bun.password.verify(password, storedHash);
+        const bunPassword = getBunPassword();
+        if (bunPassword) {
+            return await bunPassword.verify(password, storedHash);
         }
 
         // Fallback to argon2 npm package

@@ -104,8 +104,13 @@ export function uint8ArraySchema(maxSize: number, label: string) {
             }
             return arg;
         },
-        z.instanceof(Uint8Array).refine((arr) => arr.length <= maxSize, {
-            message: `${label} exceeds maximum size of ${maxSize} bytes`,
-        })
+        // The same check as z.instanceof(Uint8Array). The type says the bytes
+        // sit in an ArrayBuffer, as the arrays built above do, which Prisma's
+        // Bytes fields require.
+        z
+            .custom<Uint8Array<ArrayBuffer>>((arg) => arg instanceof Uint8Array)
+            .refine((arr) => arr.length <= maxSize, {
+                message: `${label} exceeds maximum size of ${maxSize} bytes`,
+            })
     );
 }

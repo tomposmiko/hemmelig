@@ -67,7 +67,7 @@ export const enforceBodyLimit = (maxSize: number) =>
                     }
                     controller.close();
                 },
-            }) as unknown as BodyInit;
+            }) as unknown as RequestInit['body'];
             requestInit.duplex = 'half';
         }
 

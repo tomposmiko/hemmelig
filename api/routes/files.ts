@@ -26,9 +26,7 @@ const files = new Hono<{
     Variables: {
         user: typeof auth.$Infer.Session.user | null;
     };
-}>();
-
-files.get('/:id', zValidator('param', idParamSchema), async (c) => {
+}>().get('/:id', zValidator('param', idParamSchema), async (c) => {
     const { id } = c.req.valid('param');
     const token = c.req.header('x-hemmelig-file-token');
 
@@ -238,7 +236,8 @@ const uploadMultipartFile = async (c: Context, userId: string | null, maxFileSiz
     return saveFileRecord(c, userId, id, safePath);
 };
 
-files.post(
+// Chained on the download route, so the RPC client type has both routes.
+const filesRoute = files.post(
     '/',
     authMiddleware,
     async (c, next) => {
@@ -280,4 +279,4 @@ files.post(
     }
 );
 
-export default files;
+export default filesRoute;
