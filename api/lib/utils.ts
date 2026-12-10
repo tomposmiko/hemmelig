@@ -54,6 +54,32 @@ const isTrustedProxy = (ip: string): boolean => {
     return trustedProxies.length > 0 && trustedProxies.some((proxy) => ipRangeCheck(ip, proxy));
 };
 
+let hasWarnedAboutProxy = false;
+
+/**
+ * Warns once when a request looks like it came through a reverse proxy that
+ * is not configured as trusted. Every client then has the proxy's address, so
+ * all clients share one rate limit and IP restrictions check the proxy.
+ */
+const warnAboutUntrustedProxy = (c: Context, peer: string) => {
+    if (hasWarnedAboutProxy || getTrustedProxies().length > 0) {
+        return;
+    }
+
+    const isForwarded = !!c.req.header('x-forwarded-for') || !!c.req.header('x-real-ip');
+    if (!isForwarded || isPublicIpAddress(peer)) {
+        return;
+    }
+
+    hasWarnedAboutProxy = true;
+    console.warn(
+        `WARNING: A request from ${peer} carries forwarded client IP headers, but ` +
+            'HEMMELIG_TRUSTED_PROXIES is not set. Every client behind this proxy gets ' +
+            "the proxy's address, so clients share one rate limit and IP restrictions " +
+            'check the proxy. Set HEMMELIG_TRUSTED_PROXIES to the proxy address or range.'
+    );
+};
+
 /**
  * Get client IP from the connection.
  *
@@ -68,6 +94,9 @@ export const getClientIp = (c: Context): string => {
     const peer = getPeerAddress(c);
 
     if (!peer || !isTrustedProxy(peer)) {
+        if (peer) {
+            warnAboutUntrustedProxy(c, peer);
+        }
         return peer || '127.0.0.1';
     }
 

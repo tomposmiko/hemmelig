@@ -22,6 +22,8 @@ Complete reference for all environment variables supported by Hemmelig.
 | `HEMMELIG_TRUSTED_PROXIES`  | Comma-separated IPs or CIDRs allowed to set forwarded client IP headers                   | -                              |
 | `HEMMELIG_SECURITY_CONTACT` | Comma-separated contacts for `/.well-known/security.txt`. An email address gets `mailto:` | GitHub security advisories URL |
 
+When the instance runs behind a reverse proxy or a load balancer, set `HEMMELIG_TRUSTED_PROXIES` to the address or range of the proxy. If it is not set, every client gets the proxy's address. All clients then share one rate limit, and IP restrictions on secrets check the proxy instead of the visitor. The server logs a warning when a request with forwarded headers comes from a private address and no trusted proxy is set.
+
 ## General Settings
 
 | Variable                        | Description                                   | Default |
@@ -147,6 +149,8 @@ NODE_ENV=production
 HEMMELIG_PORT=3000
 HEMMELIG_REQUEST_TIMEOUT=60
 HEMMELIG_TRUSTED_ORIGIN=https://secrets.example.com
+# Address or range of your reverse proxy, if you use one
+HEMMELIG_TRUSTED_PROXIES=10.0.0.0/8
 
 # Instance
 HEMMELIG_INSTANCE_NAME=Company Secrets
