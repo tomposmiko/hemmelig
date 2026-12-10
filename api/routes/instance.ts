@@ -5,7 +5,7 @@ import { ADMIN_SETTINGS_FIELDS, PUBLIC_SETTINGS_FIELDS } from '../lib/constants'
 import prisma from '../lib/db';
 import settingsCache, { setCachedInstanceSettings } from '../lib/settings';
 import { handleNotFound, isPublicUrl } from '../lib/utils';
-import { authMiddleware, checkAdmin } from '../middlewares/auth';
+import { authMiddleware, checkAdmin, sessionOnly } from '../middlewares/auth';
 import { instanceSettingsSchema } from '../validations/instance';
 
 const app = new Hono();
@@ -101,10 +101,13 @@ app.get('/settings', authMiddleware, checkAdmin, async (c) => {
 });
 
 // PUT /api/instance/settings
+// Settings changes need a signed-in admin session, so a leaked admin API key
+// cannot change the webhook URL, rate limits or registration rules.
 app.put(
     '/settings',
     authMiddleware,
     checkAdmin,
+    sessionOnly,
     zValidator('json', instanceSettingsSchema),
     async (c) => {
         // Block updates in managed mode

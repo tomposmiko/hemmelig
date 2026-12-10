@@ -6,7 +6,7 @@ import { auth } from '../auth';
 import { TIME } from '../lib/constants';
 import prisma from '../lib/db';
 import { handleNotFound } from '../lib/utils';
-import { authMiddleware, checkAdmin } from '../middlewares/auth';
+import { authMiddleware, checkAdmin, sessionOnly } from '../middlewares/auth';
 import { idParamSchema } from '../validations/shared';
 
 const createInviteSchema = z.object({
@@ -67,7 +67,9 @@ export const inviteRoute = new Hono<{
             return c.json({ error: 'Failed to list invite codes' }, 500);
         }
     })
-    .post('/', zValidator('json', createInviteSchema), async (c) => {
+    // A new invite needs a signed-in session, so a leaked admin API key cannot
+    // let new accounts register.
+    .post('/', sessionOnly, zValidator('json', createInviteSchema), async (c) => {
         const { maxUses, expiresInDays } = c.req.valid('json');
         const user = c.get('user');
 
