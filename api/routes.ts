@@ -35,7 +35,8 @@ const routes = new Hono()
     .get('/healthz', (c) => c.json({ status: 'healthy', timestamp: new Date().toISOString() }))
     .get('/config/social-providers', (c) => {
         const providers = getEnabledSocialProviders();
-        const baseUrl = process.env.HEMMELIG_BASE_URL || c.req.header('origin') || '';
+        // Only configured URLs, never the client's Origin header.
+        const baseUrl = process.env.HEMMELIG_BASE_URL || process.env.BETTER_AUTH_URL || '';
         const callbackBaseUrl = baseUrl ? `${baseUrl}/api/auth/callback` : '';
 
         return c.json({
