@@ -183,26 +183,22 @@ const app = new Hono<{
 
                     const burned = item.isBurnable === true && newViews !== null && newViews <= 0;
 
-                    if (burned) {
-                        // Send webhook for burned secret
-                        sendWebhook('secret.burned', {
+                    // The webhook is sent after the transaction commits, so it
+                    // never reports a view that was rolled back.
+                    const webhook = {
+                        event: burned ? ('secret.burned' as const) : ('secret.viewed' as const),
+                        data: {
                             secretId: id,
                             hasPassword: !!item.password,
                             hasIpRestriction: !!item.ipRange,
-                        });
-                    } else {
-                        // Send webhook for viewed secret
-                        sendWebhook('secret.viewed', {
-                            secretId: id,
-                            hasPassword: !!item.password,
-                            hasIpRestriction: !!item.ipRange,
-                            ...(newViews !== null && { viewsRemaining: newViews }),
-                        });
-                    }
+                            ...(!burned && newViews !== null && { viewsRemaining: newViews }),
+                        },
+                    };
 
                     // eslint-disable-next-line @typescript-eslint/no-unused-vars
                     const { password: _password, ...itemWithoutPassword } = item;
                     return {
+                        webhook,
                         ...itemWithoutPassword,
                         views: newViews,
                         burned,
@@ -220,7 +216,10 @@ const app = new Hono<{
                     return c.json({ error: result.error }, result.status);
                 }
 
-                return c.json(result);
+                const { webhook, ...secret } = result;
+                sendWebhook(webhook.event, webhook.data);
+
+                return c.json(secret);
             } catch (error) {
                 console.error(`Failed to retrieve item ${c.req.param('id')}:`, error);
                 return c.json(
