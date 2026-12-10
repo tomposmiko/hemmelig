@@ -1,4 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
+import { APIError } from 'better-auth/api';
 import { Hono } from 'hono';
 import { auth } from '../auth';
 import prisma from '../lib/db';
@@ -122,7 +123,10 @@ app.put(
             return c.json({ message: 'Password updated successfully' });
         } catch (error) {
             console.error('Failed to update password:', error);
-            const message = error instanceof Error ? error.message : 'Failed to update password';
+            // better-auth errors, such as a wrong current password, are meant for
+            // the user. Other errors can carry internal details, so they get a
+            // generic message.
+            const message = error instanceof APIError ? error.message : 'Failed to update password';
             return c.json({ error: message }, 500);
         }
     }
