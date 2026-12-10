@@ -105,8 +105,18 @@ const consumeInviteCode = async (code: string): Promise<void> => {
     }
 };
 
+// The API sets this header from the trusted client IP before it calls the auth
+// handler. better-auth reads only this header, so a client cannot choose its
+// own IP with X-Forwarded-For.
+export const CLIENT_IP_HEADER = 'x-hemmelig-client-ip';
+
 export const auth = betterAuth({
     appName: 'Hemmelig',
+    advanced: {
+        ipAddress: {
+            ipAddressHeaders: [CLIENT_IP_HEADER],
+        },
+    },
     baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
     database: prismaAdapter(prisma, {
         provider: 'sqlite',

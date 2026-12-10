@@ -10,10 +10,11 @@ import { timeout } from 'hono/timeout';
 import { trimTrailingSlash } from 'hono/trailing-slash';
 import { ZodError } from 'zod';
 
-import { auth } from './auth';
+import { auth, CLIENT_IP_HEADER } from './auth';
 import config from './config';
 import startJobs from './jobs';
 import prisma from './lib/db';
+import { getClientIp } from './lib/utils';
 import { enforceBodyLimit } from './middlewares/body-limit';
 import ratelimit from './middlewares/ratelimit';
 import routes from './routes';
@@ -205,7 +206,14 @@ app.use('*', async (c, next) => {
 
 // Add the routes
 app.on(['POST', 'GET'], `/auth/*`, (c) => {
-    return auth.handler(c.req.raw);
+    // better-auth reads the client IP for its rate limit and sessions from a
+    // header. Give it the address from getClientIp, which trusts forwarded
+    // headers only from configured proxies, and drop any value the client sent.
+    const headers = new Headers(c.req.raw.headers);
+    headers.delete(CLIENT_IP_HEADER);
+    headers.set(CLIENT_IP_HEADER, getClientIp(c));
+
+    return auth.handler(new Request(c.req.raw, { headers }));
 });
 
 // Add the application routes
