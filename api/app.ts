@@ -167,8 +167,9 @@ app.use(
 
 // Configure CSRF protection (exclude auth routes for OAuth callbacks)
 app.use('/*', async (c, next) => {
-    // Skip CSRF for auth routes (OAuth callbacks come from external origins)
-    if (c.req.path.startsWith('/auth/')) {
+    // Skip CSRF for auth routes (OAuth callbacks come from external origins).
+    // The server mounts this app under /api, so the path can carry that prefix.
+    if (/^\/(?:api\/)?auth\//.test(c.req.path)) {
         return next();
     }
 
