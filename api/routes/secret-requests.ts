@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { auth } from '../auth';
 import prisma from '../lib/db';
 import { buildPaginationMeta } from '../lib/route-utils';
+import { resolveSettings } from '../lib/settings';
 import { isPublicUrl } from '../lib/utils';
 import { sendWithRetry } from '../lib/webhook';
 import { authMiddleware } from '../middlewares/auth';
@@ -84,6 +85,34 @@ function validateToken(provided: string, stored: string): boolean {
     }
 }
 
+let hasWarnedAboutQueryToken = false;
+
+/**
+ * Returns the request token from the header, or from the query string for
+ * legacy links. Query strings end up in proxy logs and Referer headers, so the
+ * query form is deprecated and logs a warning once. The token is never logged.
+ */
+function resolveRequestToken(
+    headerToken: string | undefined,
+    queryToken: string | undefined
+): string | undefined {
+    if (headerToken) {
+        return headerToken;
+    }
+
+    if (queryToken && !hasWarnedAboutQueryToken) {
+        hasWarnedAboutQueryToken = true;
+        console.warn(
+            'DEPRECATED: A secret request token was sent in the query string. ' +
+                'Links created by older versions use this form. New links send the ' +
+                'token in the X-Secret-Request-Token header. Query tokens will stop ' +
+                'working in a future release.'
+        );
+    }
+
+    return queryToken;
+}
+
 const app = new Hono<{
     Variables: {
         user: typeof auth.$Infer.Session.user | null;
@@ -140,6 +169,12 @@ const app = new Hono<{
             const user = c.get('user')!; // authMiddleware guarantees user exists
 
             const data = c.req.valid('json');
+
+            // The instance policy applies to requested secrets as well.
+            const settings = await resolveSettings();
+            if (data.allowedIp && settings?.allowIpRestriction === false) {
+                return c.json({ error: 'IP restriction is disabled on this instance.' }, 403);
+            }
 
             if (data.webhookUrl && !(await isPublicUrl(data.webhookUrl))) {
                 return c.json(
@@ -277,7 +312,10 @@ const app = new Hono<{
         async (c) => {
             try {
                 const { id } = c.req.valid('param');
-                const token = c.req.header('x-secret-request-token') || c.req.valid('query').token;
+                const token = resolveRequestToken(
+                    c.req.header('x-secret-request-token'),
+                    c.req.valid('query').token
+                );
 
                 const request = await prisma.secretRequest.findUnique({
                     where: { id },
@@ -328,8 +366,18 @@ const app = new Hono<{
         async (c) => {
             try {
                 const { id } = c.req.valid('param');
-                const token = c.req.header('x-secret-request-token') || c.req.valid('query').token;
+                const token = resolveRequestToken(
+                    c.req.header('x-secret-request-token'),
+                    c.req.valid('query').token
+                );
                 const { secret, title, salt } = c.req.valid('json');
+
+                // The instance size limit applies to requested secrets as well.
+                const settings = await resolveSettings();
+                const maxSizeKB = settings?.maxSecretSize ?? 1024;
+                if (secret.length > maxSizeKB * 1024) {
+                    return c.json({ error: `Secret exceeds maximum size of ${maxSizeKB} KB` }, 413);
+                }
 
                 // Use interactive transaction to prevent race conditions
                 const result = await prisma.$transaction(async (tx) => {
