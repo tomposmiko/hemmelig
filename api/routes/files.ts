@@ -17,6 +17,7 @@ import {
     verifyDownloadToken,
 } from '../lib/files';
 import { resolveSettings } from '../lib/settings';
+import { reserveUpload } from '../lib/upload-quota';
 import { authMiddleware } from '../middlewares/auth';
 import { enforceBodyLimit } from '../middlewares/body-limit';
 import { idParamSchema } from '../validations/shared';
@@ -258,6 +259,13 @@ files.post(
 
             const maxFileSize = await getMaxFileSize();
             const userId = c.get('user')?.id ?? null;
+
+            // A per-user cap keeps one account from filling the disk with
+            // unattached uploads.
+            if (userId && !reserveUpload(userId)) {
+                return c.json({ error: 'Too many file uploads. Try again later.' }, 429);
+            }
+
             const contentType = c.req.header('content-type') ?? '';
 
             if (contentType.toLowerCase().startsWith('application/octet-stream')) {
