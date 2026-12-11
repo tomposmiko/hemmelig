@@ -118,8 +118,9 @@ test.describe('Secret Creation and Viewing', () => {
         // Get the secret URL
         const secretUrl = (await page.getByTestId('secret-url').textContent()) ?? '';
 
-        // Password-protected links must not carry the decryption key.
-        expect(secretUrl).not.toContain('#');
+        // The link carries the link key. The password is combined with it, so
+        // the link alone cannot decrypt the secret.
+        expect(secretUrl).toContain('#');
 
         // Navigate to the secret
         await page.goto(secretUrl);

@@ -54,6 +54,8 @@ test.describe('API key access', () => {
 
     let baseURL: string;
     let adminApi: APIRequestContext;
+    // Creating a user needs a signed-in session. An API key gets 403 there.
+    let adminSession: APIRequestContext;
     let session: APIRequestContext;
     let keyApi: APIRequestContext;
     let anonymousApi: APIRequestContext;
@@ -64,16 +66,18 @@ test.describe('API key access', () => {
 
         // The admin creates a separate user, so a failed session-only check
         // cannot change the shared test user.
-        const adminSession = await playwright.request.newContext({ baseURL });
+        adminSession = await playwright.request.newContext({
+            baseURL,
+            extraHTTPHeaders: { Origin: baseURL },
+        });
         await signIn(adminSession, baseURL, TEST_USER.username, TEST_USER.password);
         const adminKey = await createApiKey(adminSession, baseURL, `admin-${suffix}`);
-        await adminSession.dispose();
 
         adminApi = await playwright.request.newContext({
             baseURL,
             extraHTTPHeaders: { Authorization: `Bearer ${adminKey}` },
         });
-        const created = await adminApi.post('/api/user', { data: user });
+        const created = await adminSession.post('/api/user', { data: user });
         expect(created.status()).toBe(201);
         userId = ((await created.json()) as { id: string }).id;
 
@@ -91,7 +95,9 @@ test.describe('API key access', () => {
 
     test.afterAll(async () => {
         await adminApi?.delete(`/api/user/${userId}`);
-        await Promise.all([adminApi, session, keyApi, anonymousApi].map((c) => c?.dispose()));
+        await Promise.all(
+            [adminApi, adminSession, session, keyApi, anonymousApi].map((c) => c?.dispose())
+        );
     });
 
     test('reads the account and lists API keys', async () => {

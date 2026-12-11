@@ -35,6 +35,9 @@ test.describe('Admin API with an API key', () => {
     const suffix = `${Date.now()}`;
     let baseURL: string;
     let adminApi: APIRequestContext;
+    // Creating users, changing a user or a password, creating invites and
+    // changing settings need a signed-in session. An API key gets 403 there.
+    let adminSession: APIRequestContext;
     let adminId: string;
 
     /** Signs in as the user in a new context. Returns the status. */
@@ -52,10 +55,14 @@ test.describe('Admin API with an API key', () => {
     test.beforeAll(async ({ playwright }, testInfo) => {
         baseURL = testInfo.project.use.baseURL ?? 'http://localhost:5173';
 
-        const session = await playwright.request.newContext({ baseURL });
-        expect(await signIn(session, baseURL, TEST_USER.username, TEST_USER.password)).toBe(200);
-        const key = await createApiKey(session, baseURL, `admin-api-${suffix}`);
-        await session.dispose();
+        adminSession = await playwright.request.newContext({
+            baseURL,
+            extraHTTPHeaders: { Origin: baseURL },
+        });
+        expect(await signIn(adminSession, baseURL, TEST_USER.username, TEST_USER.password)).toBe(
+            200
+        );
+        const key = await createApiKey(adminSession, baseURL, `admin-api-${suffix}`);
 
         adminApi = await playwright.request.newContext({
             baseURL,
@@ -71,13 +78,14 @@ test.describe('Admin API with an API key', () => {
 
     test.afterAll(async () => {
         await adminApi?.dispose();
+        await adminSession?.dispose();
     });
 
     test('creates, bans, unbans, sets the password of and deletes a user', async ({
         playwright,
     }) => {
         const username = `managed_${suffix}`;
-        const created = await adminApi.post('/api/user', {
+        const created = await adminSession.post('/api/user', {
             data: {
                 username,
                 email: `${username}@hemmelig.local`,
@@ -101,13 +109,15 @@ test.describe('Admin API with an API key', () => {
         expect(unbanned.status()).toBe(200);
         expect(((await unbanned.json()) as AdminUser).banned).toBe(false);
 
-        const password = await adminApi.put(`/api/user/${user.id}/password`, {
+        const password = await adminSession.put(`/api/user/${user.id}/password`, {
             data: { password: 'ChangedUser123!' },
         });
         expect(password.status()).toBe(200);
         expect(await signInAs(playwright, username, 'ChangedUser123!')).toBe(200);
 
-        const promoted = await adminApi.put(`/api/user/${user.id}`, { data: { role: 'admin' } });
+        const promoted = await adminSession.put(`/api/user/${user.id}`, {
+            data: { role: 'admin' },
+        });
         expect(promoted.status()).toBe(200);
         expect(((await promoted.json()) as AdminUser).role).toBe('admin');
 
@@ -119,7 +129,7 @@ test.describe('Admin API with an API key', () => {
     });
 
     test('rejects a weak password and a duplicate user', async () => {
-        const weak = await adminApi.post('/api/user', {
+        const weak = await adminSession.post('/api/user', {
             data: {
                 username: `weak_${suffix}`,
                 email: `weak-${suffix}@hemmelig.local`,
@@ -128,7 +138,7 @@ test.describe('Admin API with an API key', () => {
         });
         expect(weak.status()).toBe(400);
 
-        const duplicate = await adminApi.post('/api/user', {
+        const duplicate = await adminSession.post('/api/user', {
             data: {
                 username: TEST_USER.username,
                 email: `other-${suffix}@hemmelig.local`,
@@ -136,13 +146,22 @@ test.describe('Admin API with an API key', () => {
             },
         });
         expect(duplicate.status()).toBe(409);
+
+        const withKey = await adminApi.post('/api/user', {
+            data: {
+                username: `key_${suffix}`,
+                email: `key-${suffix}@hemmelig.local`,
+                password: 'KeyUser123!',
+            },
+        });
+        expect(withKey.status()).toBe(403);
     });
 
     test('does not let the admin ban, demote or delete themselves', async () => {
         const ban = await adminApi.post(`/api/user/${adminId}/ban`, { data: {} });
         expect(ban.status()).toBe(400);
 
-        const demote = await adminApi.put(`/api/user/${adminId}`, { data: { role: 'user' } });
+        const demote = await adminSession.put(`/api/user/${adminId}`, { data: { role: 'user' } });
         expect(demote.status()).toBe(400);
 
         const remove = await adminApi.delete(`/api/user/${adminId}`);
@@ -150,7 +169,7 @@ test.describe('Admin API with an API key', () => {
     });
 
     test('manages invites', async () => {
-        const created = await adminApi.post('/api/invites', {
+        const created = await adminSession.post('/api/invites', {
             data: { maxUses: 1, expiresInDays: 7 },
         });
         expect(created.status()).toBe(201);
@@ -169,7 +188,7 @@ test.describe('Admin API with an API key', () => {
         const { importantMessage } = (await settings.json()) as { importantMessage: string };
 
         // Write the current value back, so parallel tests see no change.
-        const updated = await adminApi.put('/api/instance/settings', {
+        const updated = await adminSession.put('/api/instance/settings', {
             data: { importantMessage },
         });
         expect(updated.status()).toBe(200);
@@ -180,7 +199,7 @@ test.describe('Admin API with an API key', () => {
 
     test('rejects a non-admin key on admin routes', async ({ playwright }) => {
         const username = `plain_${suffix}`;
-        const created = await adminApi.post('/api/user', {
+        const created = await adminSession.post('/api/user', {
             data: { username, email: `${username}@hemmelig.local`, password: 'PlainUser123!' },
         });
         expect(created.status()).toBe(201);
