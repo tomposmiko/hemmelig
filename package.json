@@ -38,7 +38,7 @@
         "security"
     ],
     "dependencies": {
-        "@hono/node-server": "^1.19.19",
+        "@hono/node-server": "^2.1.11",
         "@hono/swagger-ui": "^0.5.2",
         "@hono/zod-validator": "^0.7.5",
         "@prisma/adapter-better-sqlite3": "^7.10.0",
@@ -111,6 +111,9 @@
         "schema": "prisma/schema.prisma"
     },
     "overrides": {
+        "@hono/vite-dev-server": {
+            "@hono/node-server": "$@hono/node-server"
+        },
         "@humanfs/node": "^0.17.0",
         "deepmerge-ts": "^8.0.2",
         "effect": "^3.22.1",
