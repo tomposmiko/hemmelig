@@ -18,7 +18,6 @@ test.describe('Authentication', () => {
 
             // Fill in the setup form
             await page.getByLabel('Email address', { exact: true }).fill(TEST_USER.email);
-            await page.getByLabel('Username', { exact: true }).fill(TEST_USER.username);
             await page.getByLabel('Full name', { exact: true }).fill(TEST_USER.name);
             await page.getByLabel('Password', { exact: true }).fill(TEST_USER.password);
             await page.getByLabel('Confirm password', { exact: true }).fill(TEST_USER.password);
@@ -51,7 +50,6 @@ test.describe('Authentication', () => {
 
         // Check that registration form is visible
         await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
-        await expect(page.getByLabel('Username', { exact: true })).toBeVisible();
         await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
     });
 
@@ -59,7 +57,7 @@ test.describe('Authentication', () => {
         await page.goto('/login');
 
         // Check that login form is visible
-        await expect(page.getByLabel('Username', { exact: true })).toBeVisible();
+        await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
         await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
         await expect(page.getByRole('button', { name: /sign in/i })).toBeVisible();
     });
@@ -67,7 +65,7 @@ test.describe('Authentication', () => {
     test('should show error for invalid credentials', async ({ page }) => {
         await page.goto('/login');
 
-        await page.getByLabel('Username', { exact: true }).fill('nonexistent@test.com');
+        await page.getByLabel('Email', { exact: true }).fill('nonexistent@test.com');
         await page.getByLabel('Password', { exact: true }).fill('wrongpassword');
         await page.getByRole('button', { name: /sign in/i }).click();
 

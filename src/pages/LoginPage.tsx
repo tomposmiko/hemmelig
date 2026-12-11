@@ -29,11 +29,10 @@ export function LoginPage() {
     const [searchParams] = useSearchParams();
     const socialProviders = useSocialProviders();
 
-    // HEMMELIG_HIDE_PASSWORD_LOGIN hides the form when a social provider is enabled.
-    // /login?showLogin=true shows it again, for example for an admin. The server
-    // accepts password sign-in either way.
+    // The cosmetic hide option supports showLogin=true. Enforced SSO-only never does.
     const hidePasswordForm =
-        !!socialProviders?.hidePasswordLogin && searchParams.get('showLogin') !== 'true';
+        !!socialProviders?.ssoOnly ||
+        (!!socialProviders?.hidePasswordLogin && searchParams.get('showLogin') !== 'true');
 
     // HomePage sends this state when the instance requires an account to create secrets.
     const requireAccount = !!(location.state as LoginLocationState | null)?.requireAccount;
@@ -45,9 +44,9 @@ export function LoginPage() {
         setIsLoading(true);
 
         try {
-            const { error, data } = await authClient.signIn.username(
+            const { error, data } = await authClient.signIn.email(
                 {
-                    username: formData.username,
+                    email: formData.username.trim().toLowerCase(),
                     password: formData.password,
                 },
                 {
@@ -86,7 +85,8 @@ export function LoginPage() {
             {socialProviders && !hidePasswordForm && (
                 <form onSubmit={handleSubmit} className="grid gap-4">
                     <FormField
-                        label={t('login_page.username_label')}
+                        label={t('register_page.email_label')}
+                        type="email"
                         value={formData.username}
                         onChange={(value) => setFormData((prev) => ({ ...prev, username: value }))}
                         autoComplete="username"

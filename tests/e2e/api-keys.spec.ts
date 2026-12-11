@@ -47,7 +47,7 @@ test.describe('API key access', () => {
 
     const suffix = `${Date.now()}`;
     const user = {
-        username: `apikey_user_${suffix}`,
+        username: `apikey_user_${suffix}@hemmelig.local`,
         email: `apikey_user_${suffix}@hemmelig.local`,
         password: 'ApiKeyUser123!',
     };

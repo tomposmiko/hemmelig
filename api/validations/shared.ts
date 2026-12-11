@@ -14,17 +14,10 @@ export const sanitizeString = (str: string) => str.trim().replace(/[\x00-\x1F\x7
  */
 export const usernameSchema = z
     .string()
-    .transform(sanitizeString)
-    .pipe(
-        z
-            .string()
-            .min(3, 'Username must be at least 3 characters')
-            .max(50, 'Username must be at most 50 characters')
-            .regex(
-                /^[a-zA-Z0-9_-]+$/,
-                'Username can only contain letters, numbers, underscores, and hyphens'
-            )
-    );
+    .trim()
+    .toLowerCase()
+    .email('Invalid email address')
+    .max(254);
 
 /**
  * Common ID parameter schema for route params.

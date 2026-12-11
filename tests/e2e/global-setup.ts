@@ -1,12 +1,13 @@
 import { FullConfig } from '@playwright/test';
+import Database from 'better-sqlite3';
 import { execSync } from 'child_process';
-import { existsSync, unlinkSync } from 'fs';
+import { existsSync, mkdirSync, unlinkSync } from 'fs';
 
 const TEST_DB_PATH = './database/hemmelig-test.db';
 
 export const TEST_USER = {
     email: 'e2e-test@hemmelig.local',
-    username: 'e2etestuser',
+    username: 'e2e-test@hemmelig.local',
     password: 'E2ETestPassword123!',
     name: 'E2E Test User',
 };
@@ -19,6 +20,11 @@ async function globalSetup(config: FullConfig) {
         unlinkSync(TEST_DB_PATH);
         console.log('Deleted existing test database');
     }
+
+    // Create the SQLite file before invoking the schema engine. This also
+    // makes a freshly cloned checkout work without a database directory.
+    mkdirSync('./database', { recursive: true });
+    new Database(TEST_DB_PATH).close();
 
     // Run migrations on test database
     console.log('Running migrations on test database...');

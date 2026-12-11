@@ -55,21 +55,6 @@ export function ProfileTab() {
     return (
         <SettingsPanel>
             <SettingRow
-                label={t('account_page.profile_info.username_label')}
-                description={t('account_page.profile_info.username_description')}
-            >
-                <Input
-                    mono
-                    type="text"
-                    name="username"
-                    autoComplete="username"
-                    value={profileData.username}
-                    onChange={handleProfileChange}
-                    aria-label={t('account_page.profile_info.username_label')}
-                />
-            </SettingRow>
-
-            <SettingRow
                 label={t('account_page.profile_info.email_label')}
                 description={t('account_page.profile_info.email_description')}
             >

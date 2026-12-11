@@ -3,7 +3,7 @@ import { TEST_USER } from './global-setup';
 
 const WEAK_PASSWORD_USER = {
     email: 'weakpass@hemmelig.local',
-    username: 'weakpassuser',
+    username: 'weakpass@hemmelig.local',
     // Meets the 8 character minimum but not the uppercase complexity rule.
     password: 'weakpass1',
     name: 'Weak Password User',
@@ -85,7 +85,7 @@ test.describe('Password Change', () => {
     }) => {
         // Log in as the weak-password user
         await page.goto('/login');
-        await page.getByLabel('Username', { exact: true }).fill(WEAK_PASSWORD_USER.username);
+        await page.getByLabel('Email', { exact: true }).fill(WEAK_PASSWORD_USER.username);
         await page.getByLabel('Password', { exact: true }).fill(WEAK_PASSWORD_USER.password);
         await page.getByRole('button', { name: /sign in/i }).click();
 
@@ -116,7 +116,7 @@ test.describe('Password Change', () => {
         await page.goto('/login');
 
         // Log in with the new password
-        await page.getByLabel('Username', { exact: true }).fill(WEAK_PASSWORD_USER.username);
+        await page.getByLabel('Email', { exact: true }).fill(WEAK_PASSWORD_USER.username);
         await page.getByLabel('Password', { exact: true }).fill(NEW_STRONG_PASSWORD);
         await page.getByRole('button', { name: /sign in/i }).click();
 

@@ -14,7 +14,6 @@ interface EditUserModalProps {
 
 export function EditUserModal({ isOpen, onClose, onSave, user }: EditUserModalProps) {
     const { t } = useTranslation();
-    const [username, setUsername] = useState(user?.username);
     const [email, setEmail] = useState(user?.email);
     const [role, setRole] = useState(user?.role);
     const [banned, setBanned] = useState(user?.banned);
@@ -25,7 +24,6 @@ export function EditUserModal({ isOpen, onClose, onSave, user }: EditUserModalPr
     if (user !== previousUser) {
         setPreviousUser(user);
         if (user) {
-            setUsername(user.username);
             setEmail(user.email);
             setRole(user.role);
             setBanned(user.banned);
@@ -36,7 +34,7 @@ export function EditUserModal({ isOpen, onClose, onSave, user }: EditUserModalPr
         if (user) {
             onSave({
                 id: user.id,
-                username: username ?? '',
+                username: email?.trim().toLowerCase() ?? '',
                 email: email ?? '',
                 role: role ?? 'user',
                 banned: banned ?? false,
@@ -59,13 +57,6 @@ export function EditUserModal({ isOpen, onClose, onSave, user }: EditUserModalPr
             confirmVariant="primary"
         >
             <div className="grid gap-3">
-                <ModalInput
-                    label={t('users_page.edit_user_modal.username_label')}
-                    type="text"
-                    autoComplete="off"
-                    value={username}
-                    onChange={setUsername}
-                />
                 <ModalInput
                     label={t('users_page.edit_user_modal.email_label')}
                     type="email"

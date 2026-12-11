@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import dlv from 'dlv';
+import { authPolicy, isProviderAllowed } from './lib/auth-policy';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -231,8 +232,19 @@ const buildGenericOAuthProviders = (): GenericOAuthProviderConfig[] => {
     }
 };
 
-const socialProviders = buildSocialProviders();
-const genericOAuthProviders = buildGenericOAuthProviders();
+const socialProviders = Object.fromEntries(
+    Object.entries(buildSocialProviders()).filter(([id]) => isProviderAllowed(id))
+);
+const genericOAuthProviders = buildGenericOAuthProviders().filter((provider) =>
+    isProviderAllowed(provider.providerId)
+);
+if (
+    authPolicy.ssoOnly &&
+    Object.keys(socialProviders).length === 0 &&
+    genericOAuthProviders.length === 0
+) {
+    throw new Error('SSO-only login requires at least one configured and allowed SSO provider.');
+}
 
 // UI option: hide the username and password form on the login page when a
 // social provider is enabled. The server still accepts password sign-in.
@@ -312,6 +324,12 @@ const config = {
         allowRegistration: parseBoolean(process.env.HEMMELIG_ALLOW_REGISTRATION),
     },
     security: {
+        allowedEmailDomains: process.env.HEMMELIG_ALLOWED_EMAIL_DOMAINS,
+        requireInviteCode: parseBoolean(process.env.HEMMELIG_REQUIRE_INVITE_CODE),
+        requireEmailVerification: parseBoolean(process.env.HEMMELIG_REQUIRE_EMAIL_VERIFICATION),
+        disableEmailPasswordSignup: parseBoolean(
+            process.env.HEMMELIG_DISABLE_EMAIL_PASSWORD_SIGNUP
+        ),
         allowPasswordProtection: parseBoolean(process.env.HEMMELIG_ALLOW_PASSWORD_PROTECTION),
         allowIpRestriction: parseBoolean(process.env.HEMMELIG_ALLOW_IP_RESTRICTION),
     },
@@ -381,6 +399,10 @@ const ENVIRONMENT_OVERRIDE_VARIABLES = {
     allowRegistration: 'HEMMELIG_ALLOW_REGISTRATION',
     allowPasswordProtection: 'HEMMELIG_ALLOW_PASSWORD_PROTECTION',
     allowIpRestriction: 'HEMMELIG_ALLOW_IP_RESTRICTION',
+    allowedEmailDomains: 'HEMMELIG_ALLOWED_EMAIL_DOMAINS',
+    requireInviteCode: 'HEMMELIG_REQUIRE_INVITE_CODE',
+    requireEmailVerification: 'HEMMELIG_REQUIRE_EMAIL_VERIFICATION',
+    disableEmailPasswordSignup: 'HEMMELIG_DISABLE_EMAIL_PASSWORD_SIGNUP',
 } as const;
 
 export interface EnvironmentOverrides {

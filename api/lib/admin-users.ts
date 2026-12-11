@@ -1,6 +1,7 @@
 import { APIError } from 'better-auth/api';
 import { auth } from '../auth';
 import { validatePassword } from '../validations/password';
+import { emailUsername } from './auth-policy';
 import prisma from './db';
 
 /** The user fields that the admin user routes return. */
@@ -75,7 +76,7 @@ interface CreateUserInput {
 export const createUserAsAdmin = async (input: CreateUserInput) => {
     assertPasswordPolicy(input.password);
 
-    const username = input.username.toLowerCase();
+    const username = emailUsername(input.email);
     const existing = await prisma.user.findFirst({
         where: { OR: [{ username }, { email: input.email.toLowerCase() }] },
         select: { id: true },
@@ -88,7 +89,7 @@ export const createUserAsAdmin = async (input: CreateUserInput) => {
         const adminApi = auth.api as unknown as AdminCreateUserApi;
         const { user } = await adminApi.createUser({
             body: {
-                email: input.email,
+                email: username,
                 password: input.password,
                 name: input.name || username,
                 role: input.role ?? 'user',

@@ -143,7 +143,7 @@ export const userRoute = new Hono<Env>()
                 const user = await prisma.user.update({
                     where: { id },
                     data: {
-                        ...(username && { username: username.toLowerCase() }),
+                        ...(username && { username, displayUsername: username }),
                         ...(email && { email }),
                         ...(emailChanged && { emailVerified: false }),
                         ...(role && { role }),

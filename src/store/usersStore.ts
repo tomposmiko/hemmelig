@@ -59,7 +59,7 @@ export const useUsersStore = create<UsersStore>((set, get) => ({
     editUser: async (user) => {
         await api.user[':id'].$put({
             param: { id: user.id },
-            json: { username: user.username, email: user.email },
+            json: { email: user.email },
         });
         await authClient.admin.setRole({ userId: user.id, role: toRole(user.role) });
         await get().setBanned(user.id, user.banned);

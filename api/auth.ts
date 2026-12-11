@@ -1,23 +1,20 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
-import { APIError } from 'better-auth/api';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { admin, twoFactor, username } from 'better-auth/plugins';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
-import { randomBytes } from 'crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import config, { type SocialProviderConfig } from './config';
+import { authPolicy, emailUsername, isPasswordLogin, isProviderAllowed } from './lib/auth-policy';
 import prisma from './lib/db';
 import { isEmailDomainAllowed } from './lib/email-domains';
 import { resolveSettings } from './lib/settings';
 import { validatePassword } from './validations/password';
+import { usernameSchema } from './validations/shared';
 
-// Generate a unique username from email
+// Account identifiers always use the canonical email address.
 const generateUsernameFromEmail = (email: string): string => {
-    const localPart = email.split('@')[0] || 'user';
-    // Sanitize: only keep alphanumeric characters and underscores
-    const sanitized = localPart.replace(/[^a-zA-Z0-9_]/g, '_').toLowerCase();
-    // Add random suffix to ensure uniqueness (cryptographically secure)
-    const randomSuffix = randomBytes(4).toString('hex').substring(0, 6);
-    return `${sanitized}_${randomSuffix}`;
+    return emailUsername(email);
 };
 
 // Build better-auth social providers configuration dynamically
@@ -74,9 +71,8 @@ const buildGenericOAuthPlugins = (): ReturnType<typeof genericOAuth>[] => {
     ];
 };
 
-// Set while the initial setup creates the first administrator. Clients cannot
-// set this flag, because no request path writes to it.
-export const bootstrap = { inProgress: false };
+// Request-local bootstrap permission: concurrent public signups cannot inherit it.
+export const bootstrap = new AsyncLocalStorage<boolean>();
 
 // Atomically consume an invite code. The conditional update on `uses` makes
 // concurrent signups safe: only one request can claim a given use count.
@@ -143,14 +139,55 @@ export const auth = betterAuth({
             ],
         },
     },
-    plugins: [username(), admin(), twoFactor(), ...buildGenericOAuthPlugins()],
+    plugins: [
+        username({
+            maxUsernameLength: 254,
+            usernameValidator: (value) => usernameSchema.safeParse(value).success,
+            displayUsernameValidator: (value) => usernameSchema.safeParse(value).success,
+        }),
+        admin(),
+        twoFactor(),
+        ...buildGenericOAuthPlugins(),
+    ],
     trustedOrigins: config.get('trustedOrigins'),
     hooks: {
-        before: async (context) => {
+        before: createAuthMiddleware(async (context) => {
             const { path, body } = context as unknown as {
                 path?: string;
-                body?: { email?: string; password?: string; newPassword?: string };
+                body?: {
+                    email?: string;
+                    username?: string;
+                    password?: string;
+                    newPassword?: string;
+                    provider?: string;
+                    providerId?: string;
+                };
             };
+
+            if (
+                authPolicy.ssoOnly &&
+                (isPasswordLogin(path) ||
+                    (path === '/sign-up/email' && bootstrap.getStore() !== true))
+            ) {
+                throw new APIError('FORBIDDEN', {
+                    message: 'Password login and registration are disabled. Use SSO.',
+                });
+            }
+            if (
+                (path === '/sign-in/social' || path === '/sign-in/oauth2') &&
+                !isProviderAllowed(body?.provider || body?.providerId || '')
+            ) {
+                throw new APIError('FORBIDDEN', { message: 'This SSO provider is not allowed.' });
+            }
+            if (path === '/update-user' && body?.username !== undefined) {
+                throw new APIError('BAD_REQUEST', {
+                    message: 'Username follows the account email. Update the email instead.',
+                });
+            }
+            if (path === '/sign-up/email' && body?.email) {
+                context.body.email = emailUsername(body.email);
+                context.body.username = emailUsername(body.email);
+            }
 
             if (path === '/sign-up/email') {
                 const password = body?.password;
@@ -166,7 +203,7 @@ export const auth = betterAuth({
                 const settings = await resolveSettings();
 
                 // Check if email/password signup is disabled
-                if (settings?.disableEmailPasswordSignup) {
+                if (settings?.disableEmailPasswordSignup && bootstrap.getStore() !== true) {
                     throw new APIError('FORBIDDEN', {
                         message:
                             'Email/password registration is disabled. Please use social login.',
@@ -185,20 +222,22 @@ export const auth = betterAuth({
                     }
                 }
             }
-        },
+        }),
     },
     databaseHooks: {
         user: {
             create: {
                 before: async (user, context) => {
+                    const email = emailUsername(user.email);
+                    const data = { ...user, email, username: email, displayUsername: email };
                     // The initial setup may always create the first administrator.
-                    if (bootstrap.inProgress) {
-                        return;
+                    if (bootstrap.getStore() === true) {
+                        return { data };
                     }
 
                     // Admin-created users are not self-service registrations.
                     if (context?.path?.startsWith('/admin/')) {
-                        return;
+                        return { data };
                     }
 
                     const settings = await resolveSettings();
@@ -211,7 +250,10 @@ export const auth = betterAuth({
 
                     // This instance has no email transport. Only an email that an
                     // identity provider already verified can satisfy this setting.
-                    if (settings?.requireEmailVerification && user.emailVerified !== true) {
+                    if (
+                        (authPolicy.ssoOnly || settings?.requireEmailVerification) &&
+                        user.emailVerified !== true
+                    ) {
                         throw new APIError('FORBIDDEN', {
                             message:
                                 'Email verification is required. Register with a provider that verifies your email.',
@@ -237,6 +279,7 @@ export const auth = betterAuth({
 
                         await consumeInviteCode(code);
                     }
+                    return { data };
                 },
                 after: async (user, context) => {
                     if (context?.path?.startsWith('/admin/')) {
@@ -257,6 +300,21 @@ export const auth = betterAuth({
                         });
                     } catch (error) {
                         console.error('Failed to record invite code usage:', error);
+                    }
+                },
+            },
+            update: {
+                before: async (user) => {
+                    if (user.email !== undefined) {
+                        const email = emailUsername(user.email);
+                        return {
+                            data: { ...user, email, username: email, displayUsername: email },
+                        };
+                    }
+                    if ('username' in user || 'displayUsername' in user) {
+                        throw new APIError('BAD_REQUEST', {
+                            message: 'Username follows the account email.',
+                        });
                     }
                 },
             },

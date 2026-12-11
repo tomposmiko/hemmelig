@@ -84,11 +84,11 @@ test.describe('Admin API with an API key', () => {
     test('creates, bans, unbans, sets the password of and deletes a user', async ({
         playwright,
     }) => {
-        const username = `managed_${suffix}`;
+        const username = `managed_${suffix}@hemmelig.local`;
         const created = await adminSession.post('/api/user', {
             data: {
                 username,
-                email: `${username}@hemmelig.local`,
+                email: username,
                 password: 'ManagedUser123!',
                 name: 'Managed User',
             },
@@ -141,7 +141,7 @@ test.describe('Admin API with an API key', () => {
         const duplicate = await adminSession.post('/api/user', {
             data: {
                 username: TEST_USER.username,
-                email: `other-${suffix}@hemmelig.local`,
+                email: TEST_USER.email,
                 password: 'Duplicate123!',
             },
         });
@@ -198,9 +198,9 @@ test.describe('Admin API with an API key', () => {
     });
 
     test('rejects a non-admin key on admin routes', async ({ playwright }) => {
-        const username = `plain_${suffix}`;
+        const username = `plain_${suffix}@hemmelig.local`;
         const created = await adminSession.post('/api/user', {
-            data: { username, email: `${username}@hemmelig.local`, password: 'PlainUser123!' },
+            data: { username, email: username, password: 'PlainUser123!' },
         });
         expect(created.status()).toBe(201);
         const { id } = (await created.json()) as AdminUser;

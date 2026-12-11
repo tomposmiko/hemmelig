@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { getEnabledSocialProviders, getSocialProviderDetails } from './auth';
 import config from './config';
+import { authPolicy } from './lib/auth-policy';
 import openapi from './openapi';
 import accountRoute from './routes/account';
 import analyticsRoute from './routes/analytics';
@@ -45,6 +46,7 @@ const routes = new Hono()
             providerDetails: getSocialProviderDetails(),
             // UI option only: the server still accepts password sign-in.
             hidePasswordLogin: config.getHidePasswordLogin() && providers.length > 0,
+            ssoOnly: authPolicy.ssoOnly,
             callbackBaseUrl,
         });
     });

@@ -8,7 +8,7 @@ const ICON =
  * Replaces the social provider config with a generic OIDC provider.
  * The test server has no social provider, so the test stubs the response.
  */
-async function stubSocialProviders(page: Page, hidePasswordLogin: boolean) {
+async function stubSocialProviders(page: Page, hidePasswordLogin: boolean, ssoOnly = false) {
     await page.route('**/api/config/social-providers', (route) =>
         route.fulfill({
             json: {
@@ -22,6 +22,7 @@ async function stubSocialProviders(page: Page, hidePasswordLogin: boolean) {
                     },
                 ],
                 hidePasswordLogin,
+                ssoOnly,
                 callbackBaseUrl: '',
             },
         })
@@ -29,10 +30,23 @@ async function stubSocialProviders(page: Page, hidePasswordLogin: boolean) {
 }
 
 test.describe('Login page options', () => {
+    test('SSO-only cannot be bypassed with showLogin=true', async ({ page }) => {
+        await stubSocialProviders(page, true, true);
+        await page.goto('/login?showLogin=true');
+        await expect(page.getByRole('button', { name: 'Log in with Company ID' })).toBeVisible();
+        await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
+    });
+
+    test('SSO-only registration offers no password form', async ({ page }) => {
+        await stubSocialProviders(page, false, true);
+        await page.goto('/register');
+        await expect(page.getByRole('button', { name: 'Log in with Company ID' })).toBeVisible();
+        await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
+    });
     test('shows the password form and no social buttons by default', async ({ page }) => {
         await page.goto('/login');
 
-        await expect(page.getByLabel('Username', { exact: true })).toBeVisible();
+        await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
         await expect(page.getByRole('button', { name: /continue with/i })).toHaveCount(0);
     });
 
@@ -43,7 +57,7 @@ test.describe('Login page options', () => {
         const button = page.getByRole('button', { name: 'Log in with Company ID' });
         await expect(button).toBeVisible();
         await expect(button.locator('img')).toHaveAttribute('src', ICON);
-        await expect(page.getByLabel('Username', { exact: true })).toBeVisible();
+        await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
     });
 
     test('hides the password form when the option is on', async ({ page }) => {
@@ -51,7 +65,7 @@ test.describe('Login page options', () => {
         await page.goto('/login');
 
         await expect(page.getByRole('button', { name: 'Log in with Company ID' })).toBeVisible();
-        await expect(page.getByLabel('Username', { exact: true })).toHaveCount(0);
+        await expect(page.getByLabel('Email', { exact: true })).toHaveCount(0);
         await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
     });
 
@@ -59,7 +73,7 @@ test.describe('Login page options', () => {
         await stubSocialProviders(page, true);
         await page.goto('/login?showLogin=true');
 
-        await expect(page.getByLabel('Username', { exact: true })).toBeVisible();
+        await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
         await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Log in with Company ID' })).toBeVisible();
     });

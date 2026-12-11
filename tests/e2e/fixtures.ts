@@ -5,7 +5,7 @@ async function loginUser(page: Page, username: string, password: string): Promis
     await page.goto('/login');
 
     // Fill login form
-    await page.getByLabel('Username', { exact: true }).fill(username);
+    await page.getByLabel('Email', { exact: true }).fill(username);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: /sign in/i }).click();
 

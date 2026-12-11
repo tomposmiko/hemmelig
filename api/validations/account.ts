@@ -2,10 +2,11 @@ import { z } from 'zod';
 import { passwordSchema } from './password';
 import { usernameSchema } from './shared';
 
-export const updateAccountSchema = z.object({
-    username: usernameSchema,
-    email: z.string().email('Invalid email address'),
-});
+export const updateAccountSchema = z
+    .object({
+        email: usernameSchema,
+    })
+    .transform((data) => ({ ...data, username: data.email }));
 
 export const updatePasswordSchema = z
     .object({

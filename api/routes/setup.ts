@@ -4,13 +4,15 @@ import { z } from 'zod';
 import { auth, bootstrap } from '../auth';
 import prisma from '../lib/db';
 import { passwordSchema } from '../validations/password';
+import { usernameSchema } from '../validations/shared';
 
-const setupSchema = z.object({
-    email: z.string().email(),
-    password: passwordSchema,
-    username: z.string().min(3).max(32),
-    name: z.string().min(1).max(100),
-});
+const setupSchema = z
+    .object({
+        email: usernameSchema,
+        password: passwordSchema,
+        name: z.string().min(1).max(100),
+    })
+    .transform((data) => ({ ...data, username: data.email }));
 
 // Serialize setup completion so concurrent requests cannot both create an
 // administrator. SQLite deployments run a single server process.
@@ -51,20 +53,16 @@ const app = new Hono()
                 const { email, password, username, name } = c.req.valid('json');
 
                 // Create the admin user using better-auth
-                bootstrap.inProgress = true;
-                let result;
-                try {
-                    result = await auth.api.signUpEmail({
+                const result = await bootstrap.run(true, () =>
+                    auth.api.signUpEmail({
                         body: {
                             email,
                             password,
                             name,
                             username,
                         },
-                    });
-                } finally {
-                    bootstrap.inProgress = false;
-                }
+                    })
+                );
 
                 if (!result.user) {
                     return c.json({ error: 'Failed to create admin user' }, 500);

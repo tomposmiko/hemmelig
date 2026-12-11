@@ -127,6 +127,24 @@ HEMMELIG_AUTH_GENERIC_OAUTH='[{"providerId":"authentik","discoveryUrl":"https://
 
 Supported generic providers include: Authentik, Authelia, Keycloak, Zitadel, Ory Hydra, and any OAuth 2.0 / OIDC-compatible identity provider.
 
+## Authentication policy
+
+Usernames always use the account's normalized email address. SSO-only login,
+provider restrictions, registration domains and invitations are independent options.
+
+| Variable                                 | Description                                                                                                                                               |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HEMMELIG_SSO_ONLY`                      | Enforce SSO on the server for new sign-ins and public registration. Default: `false`. `showLogin=true` cannot bypass this policy.                         |
+| `HEMMELIG_ALLOWED_SSO_PROVIDERS`         | Comma-separated configured provider IDs, including generic OAuth IDs. Default: empty, allowing all configured providers.                                  |
+| `HEMMELIG_ALLOWED_EMAIL_DOMAINS`         | Exact comma-separated domains permitted for new accounts. An explicit empty value disables the domain restriction; omission retains the database setting. |
+| `HEMMELIG_REQUIRE_INVITE_CODE`           | Require invitations (`true`) or allow registration without them (`false`). Omission retains the database setting.                                         |
+| `HEMMELIG_REQUIRE_EMAIL_VERIFICATION`    | Require a provider-verified email for registration. SSO-only always requires this. Omission retains the database setting.                                 |
+| `HEMMELIG_DISABLE_EMAIL_PASSWORD_SIGNUP` | Disable public password registration independently of sign-in. Omission retains the database setting.                                                     |
+
+These overrides also work outside managed mode. They do not reset unrelated
+settings. See [authentication policy](./auth-policy.md) for examples, migration
+behavior and the administrator account-linking steps before enabling SSO-only.
+
 ## Example Configuration
 
 ### Minimal Setup

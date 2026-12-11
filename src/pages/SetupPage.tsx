@@ -13,7 +13,6 @@ export function SetupPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [formData, setFormData] = useState({
         name: '',
-        username: '',
         email: '',
         password: '',
         confirmPassword: '',
@@ -38,7 +37,6 @@ export function SetupPage() {
             const res = await api.setup.complete.$post({
                 json: {
                     name: formData.name,
-                    username: formData.username,
                     email: formData.email,
                     password: formData.password,
                 },
@@ -81,16 +79,6 @@ export function SetupPage() {
                         onChange={(value) => setFormData((prev) => ({ ...prev, name: value }))}
                         autoComplete="name"
                         required
-                    />
-
-                    <FormField
-                        label={t('setup_page.username_label')}
-                        value={formData.username}
-                        onChange={(value) => setFormData((prev) => ({ ...prev, username: value }))}
-                        autoComplete="username"
-                        required
-                        minLength={3}
-                        maxLength={32}
                     />
 
                     <FormField

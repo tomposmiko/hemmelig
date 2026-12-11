@@ -2,6 +2,7 @@ import { zValidator } from '@hono/zod-validator';
 import { APIError } from 'better-auth/api';
 import { Hono } from 'hono';
 import { auth } from '../auth';
+import { authPolicy } from '../lib/auth-policy';
 import prisma from '../lib/db';
 import { isEmailDomainAllowed } from '../lib/email-domains';
 import { resolveSettings } from '../lib/settings';
@@ -74,6 +75,12 @@ const app = new Hono<{
 
             // A new address must meet the same domain rule as a registration.
             if (emailChanged) {
+                if (authPolicy.ssoOnly) {
+                    return c.json(
+                        { error: 'SSO account emails must be changed by an administrator.' },
+                        403
+                    );
+                }
                 const settings = await resolveSettings();
                 if (!isEmailDomainAllowed(email, settings?.allowedEmailDomains)) {
                     return c.json({ error: 'Email domain not allowed' }, 403);
@@ -84,6 +91,7 @@ const app = new Hono<{
                 where: { id: user.id },
                 data: {
                     username,
+                    displayUsername: username,
                     email,
                     // Changing the address invalidates the previous verification.
                     ...(emailChanged && { emailVerified: false }),

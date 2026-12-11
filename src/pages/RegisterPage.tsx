@@ -6,7 +6,7 @@ import { FormField } from '../components/FormField';
 import { LoadingButton } from '../components/LoadingButton';
 import { Notice } from '../components/Notice';
 import { PasswordToggle } from '../components/PasswordToggle';
-import { SocialLoginButtons } from '../components/SocialLoginButtons';
+import { SocialLoginButtons, useSocialProviders } from '../components/SocialLoginButtons';
 import { useErrorModal } from '../hooks/useModalState';
 import { authClient } from '../lib/auth';
 import { useHemmeligStore } from '../store/hemmeligStore';
@@ -17,7 +17,6 @@ export function RegisterPage() {
     const navigate = useNavigate();
     const { settings } = useHemmeligStore();
     const [formData, setFormData] = useState({
-        username: '',
         email: '',
         password: '',
         confirmPassword: '',
@@ -29,7 +28,9 @@ export function RegisterPage() {
     const [inviteCodeError, setInviteCodeError] = useState('');
     const errorModal = useErrorModal();
 
-    const isEmailPasswordDisabled = settings.disableEmailPasswordSignup;
+    const socialProviders = useSocialProviders();
+    const isEmailPasswordDisabled =
+        settings.disableEmailPasswordSignup || !!socialProviders?.ssoOnly;
 
     const parseRegistrationError = (error: unknown): string => {
         const errorObj = error as {
@@ -91,8 +92,8 @@ export function RegisterPage() {
                 {
                     email: formData.email,
                     password: formData.password,
-                    username: formData.username,
-                    name: formData.username,
+                    username: formData.email.trim().toLowerCase(),
+                    name: formData.email.trim().toLowerCase(),
                     ...(formData.inviteCode ? { inviteCode: formData.inviteCode } : {}),
                 },
                 {
@@ -151,7 +152,7 @@ export function RegisterPage() {
                 <Notice>{t('register_page.email_password_disabled_message')}</Notice>
             )}
 
-            {!isEmailPasswordDisabled && (
+            {socialProviders && !isEmailPasswordDisabled && (
                 <form onSubmit={handleSubmit} className="grid gap-4">
                     {settings.requireInviteCode && (
                         <FormField
@@ -170,14 +171,6 @@ export function RegisterPage() {
                             error={inviteCodeError}
                         />
                     )}
-
-                    <FormField
-                        label={t('register_page.username_label')}
-                        value={formData.username}
-                        onChange={(value) => setFormData((prev) => ({ ...prev, username: value }))}
-                        autoComplete="username"
-                        required
-                    />
 
                     <FormField
                         label={t('register_page.email_label')}
@@ -270,7 +263,11 @@ export function RegisterPage() {
                 </form>
             )}
 
-            <SocialLoginButtons mode="register" />
+            <SocialLoginButtons
+                mode="register"
+                config={socialProviders}
+                showDivider={!isEmailPasswordDisabled}
+            />
 
             <div className="text-sm text-muted">
                 {t('register_page.already_have_account_question')}{' '}

@@ -19,12 +19,14 @@ export interface SocialProvidersConfig {
     providers: SocialProvider[];
     /** UI option: hide the username and password form on the login page. */
     hidePasswordLogin: boolean;
+    ssoOnly: boolean;
 }
 
 interface SocialProvidersResponse {
     providers?: string[];
     providerDetails?: SocialProvider[];
     hidePasswordLogin?: boolean;
+    ssoOnly?: boolean;
 }
 
 // Display names for the known providers. Other providers are generic OAuth.
@@ -53,7 +55,11 @@ export function useSocialProviders(enabled = true): SocialProvidersConfig | null
 
         const fetchProviders = async () => {
             // A failed request shows no social buttons and keeps the password form.
-            let next: SocialProvidersConfig = { providers: [], hidePasswordLogin: false };
+            let next: SocialProvidersConfig = {
+                providers: [],
+                hidePasswordLogin: false,
+                ssoOnly: false,
+            };
             try {
                 const res = await apiRaw.config['social-providers'].$get();
                 if (res.ok) {
@@ -65,7 +71,11 @@ export function useSocialProviders(enabled = true): SocialProvidersConfig | null
                             id,
                             generic: !(id in providerNames),
                         }));
-                    next = { providers, hidePasswordLogin: data.hidePasswordLogin === true };
+                    next = {
+                        providers,
+                        hidePasswordLogin: data.hidePasswordLogin === true,
+                        ssoOnly: data.ssoOnly === true,
+                    };
                 }
             } catch (error) {
                 console.error('Failed to fetch social providers:', error);

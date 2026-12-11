@@ -13,7 +13,6 @@ interface AddUserModalProps {
 export function AddUserModal({ isOpen, onClose, onSave }: AddUserModalProps) {
     const { t } = useTranslation();
     const [name, setName] = useState('');
-    const [username, setUsername] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [role, setRole] = useState('user');
@@ -23,7 +22,6 @@ export function AddUserModal({ isOpen, onClose, onSave }: AddUserModalProps) {
         setPreviousIsOpen(isOpen);
         if (!isOpen) {
             setName('');
-            setUsername('');
             setEmail('');
             setPassword('');
             setRole('user');
@@ -33,7 +31,7 @@ export function AddUserModal({ isOpen, onClose, onSave }: AddUserModalProps) {
     const handleSave = () => {
         onSave({
             name,
-            username,
+            username: email.trim().toLowerCase(),
             email,
             password,
             role,
@@ -56,13 +54,6 @@ export function AddUserModal({ isOpen, onClose, onSave }: AddUserModalProps) {
                     type="text"
                     value={name}
                     onChange={setName}
-                />
-                <ModalInput
-                    label={t('users_page.add_user_modal.username_label')}
-                    type="text"
-                    autoComplete="off"
-                    value={username}
-                    onChange={setUsername}
                 />
                 <ModalInput
                     label={t('users_page.add_user_modal.email_label')}
