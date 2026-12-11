@@ -112,7 +112,8 @@
     },
     "overrides": {
         "@hono/vite-dev-server": {
-            "@hono/node-server": "$@hono/node-server"
+            "@hono/node-server": "$@hono/node-server",
+            "minimatch": "^11.0.8"
         },
         "@humanfs/node": "^0.17.0",
         "deepmerge-ts": "^8.0.2",
