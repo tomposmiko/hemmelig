@@ -209,11 +209,19 @@ app.on(['POST', 'GET'], `/auth/*`, (c) => {
     // better-auth reads the client IP for its rate limit and sessions from a
     // header. Give it the address from getClientIp, which trusts forwarded
     // headers only from configured proxies, and drop any value the client sent.
-    const headers = new Headers(c.req.raw.headers);
+    const raw = c.req.raw;
+    const headers = new Headers(raw.headers);
     headers.delete(CLIENT_IP_HEADER);
     headers.set(CLIENT_IP_HEADER, getClientIp(c));
 
-    return auth.handler(new Request(c.req.raw, { headers }));
+    // Rebuild the request from its parts. Passing raw itself fails when it
+    // comes from another runtime's Request class, as under the Vite dev server.
+    const init: RequestInit & { duplex?: 'half' } = { method: raw.method, headers };
+    if (raw.method !== 'GET' && raw.method !== 'HEAD') {
+        init.body = raw.body;
+        init.duplex = 'half';
+    }
+    return auth.handler(new Request(raw.url, init));
 });
 
 // Add the application routes
