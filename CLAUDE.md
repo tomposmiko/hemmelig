@@ -33,7 +33,7 @@ Here's what powers Hemmelig:
 
 | Layer          | Technology                   | Notes                                      |
 | -------------- | ---------------------------- | ------------------------------------------ |
-| **Runtime**    | Node.js 25                   | JavaScript runtime for dev and production  |
+| **Runtime**    | Node.js 24.24.0 LTS          | JavaScript runtime for dev and production  |
 | **Frontend**   | React 19 + Vite + TypeScript | All components use `.tsx`                  |
 | **Backend**    | Hono (RPC mode)              | Type-safe API client generation            |
 | **Database**   | SQLite + Prisma ORM          | Schema in `prisma/schema.prisma`           |
